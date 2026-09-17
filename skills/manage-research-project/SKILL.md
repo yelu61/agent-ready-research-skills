@@ -25,6 +25,7 @@ display or explanatory task remains focused even when this skill is named.
 | `checkpoint` | State, decisions, artifact records or next action changed | [Checkpoint](references/checkpoint.md) | Only triggered records updated and checked |
 | `audit` | Inspect structure, provenance or record integrity | [Audit and handoff](references/audit-and-handoff.md) | Scoped audit findings and supported repairs |
 | `handoff` / `archive` | Prepare resumption or freeze a declared delivery | [Audit and handoff](references/audit-and-handoff.md) | Resumable handoff or verified snapshot |
+| `results` | Select current results, update free-form collections, freeze a release or plan cleanup | [Result lifecycle](references/result-lifecycle.md) | Explicit artifact selection, portable delivery and reference protection |
 
 Choose from the requested outcome. A populated directory alone does not imply
 retrofit; a project-level blocker does not imply a code refactor. An ordinary
@@ -93,6 +94,10 @@ proves biological validity, causality or clinical utility.
   an intended analysis to its inputs, parameters and evidence requirements.
 - [Provenance](references/provenance-contract.md): when inputs, runs,
   deliverables or source baselines change. Use the existing registration helpers.
+- [Result lifecycle](references/result-lifecycle.md): for current-selection updates,
+  rollback, releases and archive plans. Manage individual files and freely named
+  collections; panel labels are optional manuscript layout information. Keep
+  current selection separate from immutable artifact/run registries.
 - [Project map](references/project-map.md) and [layout](references/layout-contract.md):
   when paths or workspaces are being established, mapped or structurally audited.
 - [Multimodal identity](references/multimodal-identity.md): when donor, specimen,
@@ -132,9 +137,10 @@ do not generate every template or a restart prompt for every mode.
 [Runtime and sources](references/runtime-and-sources.md) covers standalone
 installation and helper limits. Resolve bundled script paths from this skill's
 directory, not the project's working directory. Planning needs neither an analysis backend
-nor a connected project service. External schemas, write adapters, durable
-event deduplication, transaction recovery and scheduling are not implemented
-by these instructions.
+nor a connected project service. Bundled registration and result-lifecycle
+helpers implement only their documented local contracts. External-service write
+adapters, durable event deduplication, automatic crash recovery and scheduling
+are not implemented by these instructions.
 
 [Evaluation requests](test-prompts.json) cover management, lightweight-task
 and scientific boundaries. Their expected outcomes are review criteria, not

@@ -1,2 +1,2 @@
 figure_id	panel_id	lifecycle_status	artifact_id	artifact_path	generator_path	run_id	source_artifact_ids	readiness_scope	last_updated	notes
-TODO	TODO	current	TODO	TODO	TODO	TODO	TODO	TODO	{{DATE}}	TODO
+TODO		current	TODO	TODO	TODO	TODO	TODO	TODO	{{DATE}}	panel_id is optional; record only actual composition labels

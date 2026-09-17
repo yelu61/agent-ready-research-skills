@@ -142,6 +142,12 @@ All paths are project-relative regular files. The importer computes SHA-256,
 sizes and stable IDs, resolves parent links, fills the run's input/output IDs,
 and appends idempotently; it refuses to rebind an existing ID or follow symlinks.
 Delivery copies receive distinct artifact IDs and link to native source rows.
+This applies to separately registered immutable copies. A mutable current
+selection instead references existing native IDs through
+`results/RESULTS_MANIFEST.json`; [result-lifecycle.md](result-lifecycle.md) describes
+its single-owner update, rollback and release interface. Do not append mutable
+current selections as a second artifact registry. Panel IDs are optional layout
+annotations and never artifact identity requirements.
 Do not run independent manual registry writes concurrently with an import.
 An older registry with a different header is left unchanged; inspect its
 contract before a separately scoped migration rather than silently replacing it.
@@ -199,6 +205,13 @@ Never place credentials, direct identifiers or re-identification keys in a
 manifest, log or restart prompt.
 
 ## Snapshot and archive
+
+For current results, use the executable [result lifecycle](result-lifecycle.md)
+helper: explicit selection, checksum-verified portable releases and read-only
+archive plans. Releases include manual files with visible unregistered origin;
+unknown manual dependencies block cleanup eligibility. Protect current,
+rollback and released artifact ancestors before considering a native run for
+archive. Timestamp order does not establish which result is currently used.
 
 An archive records snapshot ID, parent snapshot, git revision and dirty state,
 included/excluded scope, hashes, environment, current readiness records, open

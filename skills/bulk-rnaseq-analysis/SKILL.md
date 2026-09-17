@@ -86,7 +86,8 @@ Preserve existing pipeline/layout decisions unless the request changes them.
    The five topic templates retain their existing runners; verify their
    individual notebook parity before treating them as interchangeable.
 
-   Read `provenance/PROJECT_LAYOUT.json` when present. In a v2 project, place
+   Read `provenance/PROJECT_LAYOUT.json` or `provenance/PROJECT_MAP.json`
+   when present; respect mapped source, run and result roots. In a v2 project, place
    config, scripts and source notebooks only under
    `workflows/bulk-rnaseq/`. Do not create top-level `scripts/` or
    `notebooks/`, `analysis/config/`, `analysis/scripts/` or an
@@ -164,10 +165,25 @@ Preserve existing pipeline/layout decisions unless the request changes them.
 10. Execute the declared modules, comparisons and every threshold's dependent
     tasks. Check explicit completed, empty, not-applicable, disabled or failed
     states; a missing plot or an ORA failure is not a zero-result finding.
-    Export the complete reviewed modules and a concise scientific report to a
-    portable `results/` tree using the backend exporter. Summarize methods,
-    parameters, warnings, result locations and provenance. Keep scientific
-    questions in the report/index; module folders are valid delivery navigation.
+    Register the validated native bundle with `scripts/build_run_registration.py`
+    (`--backend auto`, `rnaseq-templates` or `tcga-toolkit`). New runs are
+    candidates; never select current results by timestamp or successful exit alone.
+    Review declared comparison/module/threshold coverage before selecting artifacts.
+    Summarize methods, parameters, warnings, result locations and provenance.
+
+11. For a managed project, hand generic registration metadata to the installed
+    project manager, then use its `manage_results.py` helper to publish an
+    explicit artifact selection into the current results tree. Keep that
+    integration optional: independently used bulk workflows may export using
+    the backend and retain native/delivery manifests. Follow
+    [references/output-contract.md](references/output-contract.md) for commands.
+    Results may be grouped freely by question, comparison or audience; figure,
+    table and report files are the management units. Panel labels are optional
+    manuscript annotations. Preserve manual files, use reversible current-result
+    updates, and freeze a release only for a named delivery milestone. A style or
+    layout change does not require a new statistical fit. The project manager
+    owns selection history/releases/archive dependency checks; this skill owns
+    scientific coverage and whether existing analysis can be reused.
 
 ## Routing rules
 
@@ -179,6 +195,11 @@ Preserve existing pipeline/layout decisions unless the request changes them.
 - Route a mixed study to both backends only when each has a distinct role.
   Define the handoff artifact explicitly, such as a DEG table, signature file,
   risk-model coefficients, or expression matrix.
+- Keep public-cohort acquisition, cohort/sample/patient selection, clinical
+  links and cancer multi-omics in the TCGA toolkit. A prepared matrix with
+  explicit scale, identifiers and sample metadata may enter an ordinary
+  RNAseq-Templates workflow. Cohort origin alone does not establish that
+  matrix's statistical compatibility; run scale/design checks again.
 - Treat the TCGA toolkit as authoritative for its supported tasks. Do not
   recreate a toolkit task in a notebook or inline script.
 - Treat RNAseq-Templates notebooks, `RNAseq_lib/`, and the template CLI runners
@@ -243,3 +264,6 @@ Preserve existing pipeline/layout decisions unless the request changes them.
   against bulk cohorts through the TCGA toolkit.
 - Do not merge the RNAseq-Templates and TCGA repositories. Bridge them through
   routing, shared contracts, and explicit handoff files.
+- Unified registration and delivery do not make the two backends' statistical
+  implementations equivalent. Reuse a common matrix implementation only through
+  a tested supported handoff; keep remaining TCGA-native task limitations explicit.

@@ -48,8 +48,10 @@ tokens, private remote URLs, or unrelated absolute home-directory paths.
   `backend.lock.json`.
 - The curated result layer contains only reviewed deliverables. Every curated
   artifact records its source run and source file.
-- A figure manifest records role (primary/supplementary/diagnostic), source
-  table, final dimensions, master format, preview path, and visual-QA status.
+- Track figures as artifacts with source tables, master/preview relationships
+  and observed visual QA. Reuse the project artifact registry when present.
+  Optional manuscript figure labels or panel IDs do not determine storage or
+  force figures into a preassigned manuscript outline.
 - Any run-local `report_assets/` directory is a rebuildable preview cache. It
   is not a second canonical figure directory.
 - Do not overwrite a completed run. Delivery copies are intentional and must
@@ -88,7 +90,13 @@ The module tree uses `00_report/`, `01_qc/`, `02_degs/`, `03_ORA/`, `04_GSEA/`,
 `05_custom_genes/` and optional domain modules. Within modules use `tables/`
 and `figures/` with consistent threshold subdirectories. Keep question and
 claim navigation in the report/index. Existing question-oriented projects need
-not migrate.
+not migrate. This is the default complete export layout, not a mandatory
+project navigation tree. `describe_results(run_dir, derivative_dir=NULL)`
+returns the effective source inventory without exporting files. A supported
+General exporter can accept `--layout <mapping.tsv>` with `source_run_id`,
+`source_path`, and `path` columns to place files in user-chosen folders while
+preserving complete export coverage and byte-bound provenance. Check that
+the locked backend exposes these APIs before using them.
 
 `MANIFEST.tsv` records each delivery `path`, `source_path` relative to the native
 run and `source_run_id`, with byte identity and module metadata. Include actual
@@ -106,6 +114,7 @@ skill's helper, then use the installed project-manager helper to register it:
 
 ```bash
 python3 scripts/build_run_registration.py <project> \
+  --backend auto \
   --run analysis/runs/bulk-rnaseq__<run_label> --analysis-id <analysis_id> \
   --entry-point workflows/bulk-rnaseq/notebooks/analysis.ipynb \
   --delivery results --output workflows/bulk-rnaseq/registration.json
@@ -117,6 +126,43 @@ ARTIFACTS.tsv column names. Each artifact additionally declares `direction`
 another skill's installation path is embedded. The helper verifies native
 input/config MD5 and delivery source identity, then binds current bytes by
 SHA-256. It refuses overwrite. Use a new output filename for a new registration.
+Automatic detection requires exactly one native backend marker; use an explicit
+backend when ambiguity is intentional. Symbolic entry points must name that same
+backend. Registration does not select a run as the current scientific result.
+
+For TCGA, select the actual task directory containing `run_metadata.json`:
+
+```bash
+python3 scripts/build_run_registration.py <project> --backend tcga-toolkit \
+  --run analysis/runs/<run_label>/tcga_runs/<task_id> \
+  --analysis-id <analysis_id> \
+  --entry-point backend:tcga-toolkit/tcga_toolkit/scripts/run_task.R \
+  --output workflows/bulk-rnaseq/<task_id>-registration.json
+```
+
+The TCGA adapter requires schema-v1 metadata with hash-bound config, input and
+artifact manifests and a complete provenance finalization. It verifies declared
+MD5/byte counts, config/environment inclusion, exact native output inventory,
+safe paths and absence of symlinks. Native `success` maps to `completed` and
+`failed` remains `failed`. Missing, unresolved and empty-directory input records
+remain explicitly unverified in notes and the native input manifest. Declared
+local input paths and known cohort candidates are the recorded scope; this is
+not a full runtime IO audit. External cohort/cache inputs are verified in place,
+retained as native provenance references, and never represented as fictional
+project files. Legacy schema-less runs are rejected for automatic registration;
+preserve their unknown provenance and reassess only the needed outputs.
+
+TCGA registration accepts a native task bundle, without `--delivery` or
+`--parent-run-dir`. Register each contributing run independently, then select
+their registered artifacts through the manager. This preserves distinct sources
+when a study combines RNAseq, TCGA and derivative figures.
+For a TCGA pipeline, register its child tasks before the root task. The root's
+`dependency_run_ids` bind root artifacts to already registered child metadata;
+the child `parent_run_id` is an orchestration backlink and is not interpreted as
+a scientific input dependency. This preserves archive protection without making
+a parent/child dependency cycle.
+
+For the RNAseq adapter:
 Installed annotation/reference files outside the project are verified by MD5
 and retained as native `run_inputs.csv` evidence with role/checksum notes;
 they are not copied into each project or falsely registered as local artifacts.
@@ -135,14 +181,21 @@ The symbolic backend entry records invocation identity, not verified source
 coverage; a scientific assessment must separately satisfy its code manifest
 and entry-point contract. Do not relabel a config file as executed source.
 
-For a derivative delivery assembled from parent and newly computed files, add
-`--parent-run-dir analysis/runs/<parent_id>` and set `--run` to the derivative.
+For every derivative with a native `parent_run_id`, add
+`--parent-run-dir analysis/runs/<parent_id>` and set `--run` to the derivative,
+including registration without a delivery.
 The derivative must have schema-v2 native provenance binding that parent ID.
 Register the parent first under the same analysis ID. Parent-origin source
 files become `direction=reference` records: the importer requires an existing
 unique path/SHA-256 artifact and preserves its original run identity. Delivery
 copies link to those original artifacts; they are not relabeled as newly
 computed derivative outputs. Unknown or mixed unrelated source runs are refused.
+When `derivative_manifest.csv` exists, verify its parent-state MD5 and bind every
+derivative output to the registered parent `workflow_state.rds` plus the actual
+inputs. Otherwise retain a parent-manifest dependency with an explicit note that
+saved-state binding was not recorded. This fallback preserves declared lineage;
+it does not certify old cached state. Both forms let archive planning protect
+the model ancestor even when the current selection contains only a new figure.
 
 The generic manager command is `scripts/register_run.py <project> --metadata
 <project-relative-json>`; inspect its dry run and add `--apply` to append to the
@@ -152,6 +205,56 @@ unknown source provenance, code/environment evidence and technical-validation
 fields only from observed evidence. Neither mapping nor import invents a
 scientific readiness assessment. Without project management, keep the complete
 native/delivery manifests; bulk analysis remains independently usable.
+
+## Current results, free collections and releases
+
+Use the project manager as the single writer for generic registries and current
+result selection. Invoke its installed CLI explicitly; this skill contains no
+imports from that separate installation. First register each native run without
+`--delivery` for this workflow. Avoid registering replaceable current-result paths
+as new run outputs: their immutable source artifacts already live in the registry.
+An explicit selection can combine artifacts from multiple completed runs:
+
+```json
+{
+  "schema_version": "research-results-selection/v1",
+  "items": [
+    {"artifact_id": "ART-<registered-id>", "destination": "immune/response.pdf",
+     "collection": "Immune response", "label": "Response-associated expression"},
+    {"artifact_id": "ART-<another-id>", "destination": "validation/cohort.tsv"}
+  ]
+}
+```
+
+Destinations are relative to the existing mapped results root (default
+`results/`). Collections/labels are optional; no panel field is required. The
+selection describes the complete next managed set. Include all requested
+comparisons, thresholds and supporting tables, and any local resources needed
+by selected HTML reports. Omitted artifacts are intentionally removed only from
+the managed current set; native sources remain intact. Review the dry run:
+
+```bash
+python3 <project-manager>/scripts/manage_results.py <project> publish \
+  --selection workflows/bulk-rnaseq/current-results.json
+# Once scope and the change list are checked, execute the same command with --apply.
+python3 <project-manager>/scripts/manage_results.py <project> verify
+python3 <project-manager>/scripts/manage_results.py <project> release --name <milestone>
+```
+
+Publishing/releasing use `--apply` for writes; `rollback [--apply]` restores the
+previous current selection. The manager protects manual files and records the
+current selection in `RESULTS_MANIFEST.json`, one previous-state snapshot under
+`provenance/result-lifecycle/previous`, and frozen milestone copies under
+`releases/<name>`. `verify --bundle releases/<name>` checks a named release;
+`archive-plan` reports dependencies that must be protected without deleting data.
+Do not archive by age or run count before inspecting these dependencies.
+
+Execution completion permits technical materialization only. Bulk review still
+determines scientific completeness and interpretation; neither publication nor
+registration upgrades scientific readiness. Never promote the most recent run
+implicitly. Refresh only affected analyses, and choose retained/replacement
+artifacts explicitly so figure-stage updates do not create another full result
+tree or silently drop threshold layers.
 
 ## Cross-backend handoffs
 
@@ -165,3 +268,13 @@ Use explicit, versioned files:
 
 Document identifier conversion and dropped features. Never infer that symbols,
 Ensembl IDs, transcript IDs, and platform probe IDs are interchangeable.
+
+Every matrix handoff must bind expression and sample metadata checksums and
+state species, feature identifier/annotation version, exact expression scale,
+transform/normalization history, sample-to-patient mapping and independent
+experimental unit. Record cohort inclusion, duplicate-sample resolution,
+comparisons, pairing/covariates and filtering/gene universe where relevant.
+Keep data and metadata separate. TCGA preparation retains responsibility for
+clinical linkage; RNAseq fitting rechecks matrix/design compatibility. Use the
+existing router/preflight with the actual scale (TPM-to-DESeq2 is rejected),
+and inspect patient repetition before treating columns as independent samples.

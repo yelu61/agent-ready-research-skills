@@ -13,6 +13,12 @@ Treat `tcga_toolkit/` as the canonical implementation. Read
 `tcga_toolkit/specs/README.md` for configuration schemas and the task index
 only for the selected task.
 
+This backend owns public-cohort acquisition/preparation, sample and patient
+selection, clinical linkage, cancer-specific multi-omics and cohort tasks.
+Common matrix statistics can use RNAseq-Templates after an explicit typed
+handoff. Existing TCGA statistical tasks retain their own implementations and
+limitations; a unified registry does not establish numerical equivalence.
+
 ## Task families
 
 | Goal | Tasks |
@@ -66,8 +72,26 @@ machine-readable source of the current task list.
    `tcga_runs/` is backend-native structure inside the closed project run, not
    a project-level navigation root.
 
+6. At a revision with the native result contract, `run_metadata.json` schema 1
+   binds `config_used.json`, `run_inputs.tsv`, `run_artifacts.tsv` and
+   `sessionInfo.txt`. Inputs record declared paths and known cohort candidates,
+   including external shared caches; missing/unresolved inputs remain visible.
+   This is bounded source recording, not a complete runtime IO audit. The
+   adapter verifies hashes and maps success/failed without scientific approval.
+   Register the actual `<task_id>` directory with
+   `build_run_registration.py --backend tcga-toolkit`, then publish an explicit
+   artifact selection using the project manager. See
+   [output-contract.md](output-contract.md). A legacy schema-less run cannot be
+   assigned invented historical hashes to pass this contract.
+
 Do not use `--overwrite` for a v2 project run. Select a new namespaced run label
 and preserve the earlier native bundle.
+
+Keep current curated results outside `tcga_runs/`. Select files freely by
+question/comparison/audience; no panel hierarchy is required. Register each
+contributing task before composing a cross-task result collection. Before
+cleaning any native run, inspect current/release dependencies through the
+manager's read-only `archive-plan`; never infer disposability from run age.
 
 ## Extension rule
 

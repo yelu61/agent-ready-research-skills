@@ -7,6 +7,16 @@ skill-scoped semantic-version tags.
 
 ### Changed
 
+- Added explicit artifact selection and portable current results to
+  `manage-research-project`: free destination/group names, preview/apply,
+  manual-file protection, rollback, frozen releases, integrity verification and
+  dependency-aware archive planning. Figure panel IDs are optional presentation
+  metadata; the existing RUNS/ARTIFACTS registries remain the sole native record.
+- Extended the bulk run-registration adapter to both RNAseq-Templates and the
+  TCGA toolkit with native checksum validation and preserved derivative lineage.
+  Documented backend responsibilities, typed handoffs and change-scoped execution;
+  successful execution does not automatically select a result or authorize claims.
+
 - Integrated the authored `research-program-manager` draft into the existing
   `manage-research-project` entry, with on-demand project review, planning,
   milestone acceptance and portfolio modules. Retired the separate draft from

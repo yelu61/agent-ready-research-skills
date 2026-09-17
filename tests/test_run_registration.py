@@ -348,6 +348,81 @@ class RunRegistrationTests(unittest.TestCase):
                 self.assertEqual(result.returncode, 1)
                 self.assertIn("Symlink", result.stdout)
 
+    def test_derivative_without_delivery_binds_registered_parent_state(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            parent, _ = fixture(root)
+            (parent / "workflow_state.rds").write_bytes(b"saved parent model")
+            parent_mapped = run(MAPPER, str(root), "--run", str(parent.relative_to(root)),
+                                "--entry-point", "workflows/bulk-rnaseq/analysis.ipynb",
+                                "--analysis-id", "A-main", "--output", "parent.json")
+            self.assertEqual(parent_mapped.returncode, 0, parent_mapped.stdout)
+            self.assertEqual(run(REGISTER, str(root), "--metadata", "parent.json", "--apply").returncode, 0)
+            child = root / "analysis/runs/bulk-rnaseq__plots"
+            child.mkdir()
+            for name in ("run_inputs.csv", "run_runtime.csv"):
+                (child / name).write_bytes((parent / name).read_bytes())
+            (child / "plot.svg").write_text("<svg/>")
+            with (parent / "run_manifest.csv").open() as handle:
+                manifest = list(csv.DictReader(handle))[0]
+            manifest.update(run_id=child.name, parent_run_id=parent.name)
+            write_table(child / "run_manifest.csv", [manifest])
+            write_table(child / "derivative_manifest.csv", [{
+                "parent_run_id": parent.name, "parent_state_md5": md5(parent / "workflow_state.rds"),
+                "status": "completed", "stages": "deg_plots,finalize", "thresholds": "FDR",
+            }])
+            args = (str(root), "--run", str(child.relative_to(root)),
+                    "--entry-point", "workflows/bulk-rnaseq/analysis.ipynb", "--analysis-id", "A-main",
+                    "--output", "child.json")
+            missing = run(MAPPER, *args)
+            self.assertEqual(missing.returncode, 1, missing.stdout)
+            self.assertIn("requires --parent-run-dir", missing.stdout)
+            mapped = run(MAPPER, *args, "--parent-run-dir", str(parent.relative_to(root)))
+            self.assertEqual(mapped.returncode, 0, mapped.stdout)
+            document = json.loads((root / "child.json").read_text())
+            parent_state = str((parent / "workflow_state.rds").relative_to(root))
+            output = next(x for x in document["artifacts"] if x["path"].endswith("/plot.svg"))
+            self.assertIn(parent_state, output["parent_paths"])
+            self.assertIn("data/raw/counts.tsv", output["parent_paths"])
+            imported = run(REGISTER, str(root), "--metadata", "child.json", "--apply")
+            self.assertEqual(imported.returncode, 0, imported.stdout + imported.stderr)
+            with (root / "provenance/ARTIFACTS.tsv").open() as handle:
+                artifacts = list(csv.DictReader(handle, delimiter="\t"))
+            source = next(x for x in artifacts if x["path"] == parent_state)
+            plot = next(x for x in artifacts if x["path"].endswith("/plot.svg"))
+            self.assertIn(source["artifact_id"], plot["parent_artifact_ids"].split(";"))
+            self.assertEqual(source["run_id"], parent.name)
+            (parent / "workflow_state.rds").write_bytes(b"changed state")
+            (root / "child.json").unlink()
+            drifted = run(MAPPER, *args, "--parent-run-dir", str(parent.relative_to(root)))
+            self.assertEqual(drifted.returncode, 1, drifted.stdout)
+            self.assertIn("parent run state", drifted.stdout)
+
+    def test_legacy_derivative_records_manifest_dependency_without_state_claim(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            parent, _ = fixture(root)
+            child = root / "analysis/runs/bulk-rnaseq__legacy"
+            child.mkdir()
+            for name in ("run_inputs.csv", "run_runtime.csv"):
+                (child / name).write_bytes((parent / name).read_bytes())
+            with (parent / "run_manifest.csv").open() as handle:
+                manifest = list(csv.DictReader(handle))[0]
+            manifest.update(run_id=child.name, parent_run_id=parent.name)
+            write_table(child / "run_manifest.csv", [manifest])
+            result = run(MAPPER, str(root), "--run", str(child.relative_to(root)),
+                         "--parent-run-dir", str(parent.relative_to(root)),
+                         "--entry-point", "workflows/bulk-rnaseq/analysis.ipynb", "--analysis-id", "A-main",
+                         "--output", "child.json")
+            self.assertEqual(result.returncode, 0, result.stdout)
+            document = json.loads((root / "child.json").read_text())
+            reference = next(x for x in document["artifacts"] if x["direction"] == "reference")
+            self.assertEqual(reference["path"], str((parent / "run_manifest.csv").relative_to(root)))
+            self.assertIn("saved-state binding was not recorded", document["run"]["notes"])
+            imported = run(REGISTER, str(root), "--metadata", "child.json", "--apply")
+            self.assertEqual(imported.returncode, 1, imported.stdout)
+            self.assertIn("Register the parent run first", imported.stdout)
+
 
 if __name__ == "__main__":
     unittest.main()

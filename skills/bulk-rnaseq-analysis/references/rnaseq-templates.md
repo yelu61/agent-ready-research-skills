@@ -44,6 +44,9 @@ template repository become the output root.
 
 For advanced TCGA/TARGET/GTEx analysis, route to the TCGA toolkit instead of
 expanding the lightweight teaching notebook.
+Keep public-cohort preparation and clinical linkage there. A prepared matrix
+with explicit scale, identifiers, samples and patient units may enter these
+common matrix workflows after normal input/design validation.
 
 ## Standard workflow
 
@@ -133,6 +136,16 @@ output directory. It preserves an existing regular `README.md` and includes
 physical files, relative report resources and a source
 manifest. It does not confer scientific approval. Review claims separately.
 
+For a locked revision exposing `describe_results(run_dir, derivative_dir=NULL)`,
+inspect the effective source inventory before choosing a delivery layout.
+`export_results(..., layout=<data.frame>)` or CLI `--layout <mapping.tsv>` accepts
+`source_run_id`, `source_path`, `path` mappings for freely named folders while
+retaining all effective outputs and provenance. This creates a complete new
+export. For repeated current-result updates, register native artifacts and use
+the manager's explicit selections, reversible publication and milestone releases
+as described in [output-contract.md](output-contract.md). Neither workflow
+requires panel folders or refitting an unchanged model.
+
 ## Historical result review after a backend fix
 
 Read the selected backend's changelog and, when available,
@@ -175,9 +188,8 @@ analysis/
   runs/bulk-rnaseq__<run_label>/      # complete backend-native bundle
   notebook_output/bulk-rnaseq/        # optional scratch, legacy-compatible
 results/
-  README.html MANIFEST.tsv
-  00_report/
-  01_qc/ 02_degs/ 03_ORA/ 04_GSEA/ 05_custom_genes/
+  RESULTS_MANIFEST.json              # manager publication, when used
+  <freely named question/module folders>/
 ```
 
 Each native artifact has one canonical owner; intentional delivery copies
@@ -185,6 +197,9 @@ record that source. Use matching threshold subdirectories in DEG and ORA
 modules. Question-oriented delivery remains valid when preferred. Treat
 PDF/SVG as figure masters and report preview PNG files as derived cache. Keep
 intentional gene-set versions only with registry checksums and rationale.
+The standalone complete exporter instead writes `README.html` and `MANIFEST.tsv`
+with its default or explicitly mapped layout. Use the project's existing result
+ownership model; do not maintain two independently editable current-result indexes.
 
 Reuse saved stages according to the change dependencies in
 [output-contract.md](output-contract.md). Avoid new project scripts for standard

@@ -15,7 +15,8 @@ A v2 project has four non-overlapping layers:
 1. `workflows/` owns human-authored executable analysis source.
 2. `analysis/` owns immutable specifications, readiness records, native runs
    and optional scratch notebook output.
-3. `results/` owns reviewed deliverables grouped by question or domain module.
+3. `results/` owns explicitly selected current deliverables; scientific review
+   and claim acceptance remain separately recorded.
 4. `provenance/` owns source, layout, artifact and execution identity.
 
 The data layer is orthogonal: source bytes belong in `data/raw/`, metadata in
@@ -63,17 +64,21 @@ legacy compatibility, not a required second output tree or a deletion policy.
 
 Choose first-level folders for the audience: scientific question IDs or domain
 modules, for example RNA-seq `01_qc/`, `02_degs/`, `03_ORA/`, `04_GSEA/`.
-Question-oriented projects may keep:
+Question-oriented projects may keep the following optional layout:
 
     results/<question_id>/
     ├── tables/
     ├── figures/
     └── report/
 
+Independent files, user-named collections and assembled figures are equally
+valid. Do not require panel folders, figure numbering or these three subfolders.
 Document the chosen layout once in `results/README.md` or its HTML index.
 Complete reviewed modules and selected headline findings can coexist; source
-intermediates stay in native runs. Register delivery copies as distinct
-artifacts linked to their native source. Use physical files and relative report
+intermediates stay in native runs. [Result lifecycle](result-lifecycle.md) supplies
+explicit selection, safe current updates, one rollback snapshot and immutable
+named releases. The current selection manifest references native artifact IDs;
+separately registered immutable delivery copies have distinct IDs. Use physical files and relative report
 resources so the delivery remains usable after copying outside the project.
 Source-run paths belong in provenance; they must not be needed to open results.
 

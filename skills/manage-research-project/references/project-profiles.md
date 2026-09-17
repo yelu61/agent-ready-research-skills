@@ -76,7 +76,9 @@ choosing methods.
 ## Manuscript-stage additions
 
 - Freeze figure and table manifests.
-- Track source data and exact panel versions.
+- Track source data and exact selected figure/table versions. Panel labels are
+  optional manuscript composition details; independent figures and free-form
+  result collections need no panel structure.
 - Maintain `AUTHOR_QUERIES.md`.
 - Record database and software snapshots.
 - Keep claims aligned across Results, Methods, legends and Supplementary Tables.
