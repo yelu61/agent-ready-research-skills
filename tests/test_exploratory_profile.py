@@ -115,6 +115,9 @@ class ExploratoryProfileTests(unittest.TestCase):
         formal_records = {
             "PROJECT_MAP.json": json.dumps(project_map()),
             "docs/ANALYSIS_PLAN.md": "# Formal analysis plan\nReview the sample-level contrast.\n",
+            "docs/PROJECT_STATUS.md": "# Formal status\n",
+            "docs/DECISION_LOG.md": "# Formal decisions\n",
+            "manuscript/AUTHOR_QUERIES.md": "# Author queries\n",
             "provenance/RUNS.tsv": "run_id\tstatus\n",
             "provenance/PROJECT_LAYOUT.json": (
                 SKILL / "assets" / "templates" / "provenance" / "PROJECT_LAYOUT.json"
@@ -261,6 +264,29 @@ class ExploratoryProfileTests(unittest.TestCase):
                 handle.write("\nExisting record: [analysis log](records/log.md).\n")
             self.assertEqual(MODULE.audit_exploratory(root, 30), [])
             self.assertFalse((root / "records").exists())
+
+    def test_exploratory_governance_requirement_fails_as_structured_error(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            write_memory(root)
+            before = {path.name: path.read_bytes() for path in root.iterdir()}
+            result = run_cli(
+                AUDIT,
+                str(root),
+                "--profile",
+                "exploratory",
+                "--data-governance",
+                "--json",
+            )
+            self.assertNotEqual(result.returncode, 0)
+            self.assertNotIn("Traceback", result.stderr)
+            report = json.loads(result.stdout)
+            self.assertTrue(report["data_governance_required"])
+            self.assertIn(
+                "exploratory-data-governance",
+                {item["code"] for item in report["findings"]},
+            )
+            self.assertEqual(before, {path.name: path.read_bytes() for path in root.iterdir()})
 
 
 if __name__ == "__main__":

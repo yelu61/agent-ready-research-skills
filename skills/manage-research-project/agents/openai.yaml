@@ -1,4 +1,8 @@
 interface:
-  display_name: "Agent-Ready Research Project"
-  short_description: "Plan research priorities, milestones, records and provenance"
-  default_prompt: "Use $manage-research-project for the requested project decision or record update, selecting only the relevant mode and preserving evidence, ownership and scientific boundaries."
+  display_name: Agent-Ready Research Project
+  short_description: Plan research priorities, milestones, records and provenance
+  default_prompt: Use $manage-research-project for the requested project decision
+    or record update, selecting only the relevant mode and preserving evidence, ownership
+    and scientific boundaries.
+policy:
+  allow_implicit_invocation: true

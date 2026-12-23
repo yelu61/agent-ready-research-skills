@@ -8,6 +8,12 @@ description: Prepare and run reproducible paired-end short-read bulk RNA-seq ups
 Turn paired-end FASTQ into auditable gene-level integer counts. Determine the
 sequence-source model before choosing a reference or executing a command.
 
+When the request continues into General or requires a portable counts bundle,
+follow [the v1 handoff](references/bulk-handoff.md) before preflight. Require
+the reviewed sample sheet, unit, identifiers, reference and MultiQC. After
+verification, pass the complete handoff directory to `bulk-rnaseq-analysis`
+only if downstream work was requested. Keep separate execution records.
+
 Resolve `scripts/`, `assets/`, and `references/` relative to the directory that
 contains this `SKILL.md`; do not assume the bundled files were copied into the
 analysis project. In the examples below, `SKILL_DIR` is that resolved directory.
@@ -40,6 +46,32 @@ sample may contain more than one biological sequence source.
 
 Reject unsplit `cross_species` and `host_pathogen` FASTQ from the single-reference
 runner. Host-pathogen dual RNA-seq requires a dedicated workflow.
+
+## Choose Aligner
+
+Select the aligner based on the downstream workflow, not on familiarity. See
+[aligner selection](references/aligner-selection.md) for the full decision
+tree and per-aligner configuration notes.
+
+| Downstream intent | Aligner | Count tool |
+|---|---|---|
+| Gene-level DESeq2 / limma-voom via raw counts | **HISAT2** (this skill) | featureCounts |
+| Gene-level DESeq2 via tximport / tximeta | Salmon (quasi-mapping) | tximport |
+| Novel splice junction discovery | STAR | featureCounts or STAR counts |
+| Transcript-level DE (sleuth, swish) | Salmon or STAR + RSEM | tximport |
+
+- **HISAT2**: splice-aware, fast, low memory (~8 GB for human), good for
+  well-annotated genomes, gene-level integer counts. This skill's primary path.
+- **STAR**: splice-aware, highest sensitivity, transcript-level output, required
+  for RSEM; use when transcript-level quantification or novel splicing discovery
+  is needed. Not implemented in this skill's scripts.
+- **Salmon**: quasi-mapping, fastest, produces transcript-level TPM and
+  NumReads; use when downstream DESeq2 uses `tximport`/`tximeta`. **Not**
+  compatible with featureCounts-based integer counts; do not mix the two in the
+  same project.
+
+Decision shortcut: downstream DESeq2 via featureCounts → HISAT2; downstream
+DESeq2 via tximport → Salmon + tximeta; novel splice discovery → STAR.
 
 ## Single-species or prepared component
 
@@ -74,6 +106,12 @@ the evidence or certify that the chosen protocol applies to every sample.
 
 ## Human-mouse mixture
 
+For a confirmed human-in-mouse CDX or PDX, offer the
+[two-component handoff](references/xenograft.md) by default. Use one shared
+animal table. Retain five-bin QC and run `scripts/pair_xenograft.py` to bind
+the two completed handoffs to their split before General integration.
+Stop after the requested component or upstream outputs when scope is narrower.
+
 1. Build and freeze one Xengsort index for the selected human/mouse reference
    pair with `scripts/prepare_reference_xengsort.sh`.
 2. Copy [the Xengsort configuration](assets/xenograft_human_mouse.env.example).
@@ -104,6 +142,11 @@ FASTA index, metadata, and source checksums.
 - Require count columns to match that manifest's BAMs in order, unique gene rows,
   and non-negative integer counts before handoff. A zero-count sample still needs
   biological/QC review; structural validation is not a quality threshold.
+- Run MultiQC after every pipeline and check that per-sample alignment rate
+  ≥ 70%, rRNA contamination rate ≤ 30%, and duplication rate is recorded. Flag
+  samples that fall outside these ranges; do not silently include them.
+  Thresholds may be adjusted per assay type (see
+  [references/qc-thresholds.md](references/qc-thresholds.md)).
 
 ## Runtime and compatibility
 
@@ -112,3 +155,17 @@ the tested boundary, method sources and compatibility changes. Reference metadat
 now requires schema 2 and actual FASTA/GTF/BED12/FAI plus index fingerprints.
 Legacy bundles fail with an actionable migration message; never manufacture a
 new manifest to hide unknown source or build provenance.
+
+For containerized execution, use the versioned images recorded in
+[references/runtime-and-sources.md](references/runtime-and-sources.md). Prefer
+Singularity/Apptainer in HPC environments; prefer Docker locally. Never mix
+tool versions between reference build and analysis run.
+
+## Scope boundary
+
+This skill covers paired-end short-read bulk RNA-seq from FASTQ to gene-level
+integer counts. It does not cover downstream differential expression, single-cell
+RNA-seq, transcript-level quantification, or host-pathogen dual RNA-seq.
+
+Long-read RNA-seq (ONT, PacBio) requires minimap2-based alignment and is not
+supported by this skill. For long-read workflows, use a dedicated long-read skill.

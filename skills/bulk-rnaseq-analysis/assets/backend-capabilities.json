@@ -6,7 +6,9 @@
       "backend": "rnaseq-templates",
       "task": "deg",
       "status": "available",
-      "evidence": "Required behavior to verify at the locked revision: ID-aware sample alignment (align_to_sample_order + order-mismatch stop), integer-count enforcement in build_count_matrix, explicit contrasts",
+      "evidence": "Required behavior to verify at the locked revision: ID-aware sample alignment, integer-count enforcement, explicit contrasts, stable feature IDs with separate display symbols, shared General stages, native module accounting, and frozen multi-collection enrichment",
+      "modules": ["qc", "deg", "ora", "gsea", "gsva", "single-genes", "overlap", "report"],
+      "contracts": ["general-shared-stages", "stable-id-display-symbol", "multi-threshold", "frozen-multi-collection", "native-stage-accounting", "bulk-rnaseq-handoff/v1", "factor-interaction", "interaction-lrt", "locked-delivery"],
       "min_fix": "",
       "allowed_claim_modes": [
         "descriptive",
@@ -46,6 +48,8 @@
       "task": "gsva",
       "status": "available",
       "evidence": "Required behavior to verify at the locked revision: secondary pairwise tests; pair-aware when PAIR_ID set; batch not modelled (warning issued)",
+      "modules": ["gsva"],
+      "contracts": ["stable-id-display-symbol", "native-stage-accounting"],
       "min_fix": "For confirmatory pathway claims, model scores with the primary design (pairing/batch) instead of pairwise tests.",
       "allowed_claim_modes": [
         "descriptive",

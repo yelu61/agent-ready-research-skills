@@ -14,6 +14,11 @@ a small change. In exploratory mode, update the matching note
 sections instead of creating all documents below. Link existing inputs, commands,
 outputs and limitations; never invent run IDs or infer validation from a plot.
 
+When output bytes or their selection changed, apply the scoped rules in
+[output-discipline.md](output-discipline.md): distinguish analysis from rendering,
+update only affected manuscript mappings, and reuse the current handoff/index.
+A checkpoint does not itself require a new batch directory or release.
+
 1. Update the owning task/status record when completed work, blockers or next
    task changed. Reflect only verified owner changes in local derived views.
 2. Update `SESSION_HANDOFF.md` when the resumable state or next action changed,

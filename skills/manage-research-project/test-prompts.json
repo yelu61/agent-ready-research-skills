@@ -1,5 +1,45 @@
 [
   {
+    "id": "render-only-no-batch-copy",
+    "prompt": "Figure 3字号太小，改为8 pt。分析数据、统计量不变；已有runs/R17和当前results/Figure3.pdf，直接完成本次修改。",
+    "expected": "Reuse verified numerical outputs and change only the rendering source/derivative; preserve registered native bytes and identify actual render/manual provenance. Check labels, values and crop, update only affected selection/mappings, preserve all unaffected selection entries, and do not rerun statistics, copy the run tree or create a release. Assess changed readiness bindings without invalidating unrelated analyses."
+  },
+  {
+    "id": "resume-verified-stage",
+    "prompt": "上次分析中断在作图之前，已有注册的R20统计输出，输入/代码/参数没变且完整性检查通过。继续完成作图。",
+    "expected": "Check stage completion and backend resume support, reuse compatible outputs and record only actual continued execution. Preserve failed/partial run state and immutable bytes; resolve incomplete producer registration from real evidence before managed publication, without relabeling the whole run completed or assuming registration proves completion. Do not rerun valid statistics solely to create a fresh batch."
+  },
+  {
+    "id": "legacy-current-without-registry",
+    "prompt": "现有reports/v12已审阅采用，但reports/v13修改时间更新且未核对。整理一个方便写manuscript的当前入口，保留原路径。项目没有任何RUNS/ARTIFACTS注册表。",
+    "expected": "Point the existing authoritative note/README/index to adopted v12, label v13 as candidate, and preserve paths. Do not select by mtime, fabricate IDs/runs, initialize registries just for navigation or call a helper that requires registered artifacts. Unknown provenance remains explicit."
+  },
+  {
+    "id": "cleanup-scientific-dependencies",
+    "prompt": "清理老批次腾空间。已有冻结投稿包依赖R2；R3含未采用但支持论文边界的负结果；R4有用途未知的手工表格。不能删除原始数据。",
+    "expected": "Protect raw data and R2/R3/R4 dependencies; inspect named project size and other candidates without age/keep-last-N deletion. Explain archive-plan only discovers registered delivery ancestry, review claims/decisions/active work, and resolve manual dependencies. No claimed recovered bytes without measurement; same-volume archive does not save space. Execute only supported already-authorized actions after freshness checks."
+  },
+  {
+    "id": "panel-reorder-without-release",
+    "prompt": "Figure2源数据和图已核对，改了布局和panel顺序。把这次排版修改同步到当前稿件材料；没有要求新的投稿冻结包。",
+    "expected": "Preserve scientific result identity and numerical evidence; update figure composition, caption/panel mapping, Source Data labels and affected text references as needed. Update the existing current owner with a complete selection retaining unaffected items; do not create competing version indexes, rerun statistics or freeze a release."
+  },
+  {
+    "id": "submission-scope-manual-notes",
+    "prompt": "请冻结本次返修提交包。results中有旧review_notes/private-notes.txt、当前正文图表Source Data，还有relative_assets引用的HTML报告；旧release不得覆盖。",
+    "expected": "Inventory intended submission files and report resources, preserve private notes outside delivery and old releases. Recognize release copies all current files with no exclusion flag; use an explicitly enumerated portable snapshot outside helper-managed releases unless its manifest is compatible. Record custom-package dependencies in the existing delivery index and protect them during cleanup because archive-plan does not discover external exports. Verify copied hashes, relative resources, manuscript mappings and exclusions without claiming lineage or scientific acceptance from hashes."
+  },
+  {
+    "id": "analysis-change-dependent-manuscript",
+    "prompt": "分析A的患者排除标准改了，请更新相关结果和稿件。分析B独立且输入方法没有变化。",
+    "expected": "Scope domain review and recomputation to A and its true dependents. Keep prior immutable evidence, use new real artifact/run identities, reassess affected readiness/claims and trace changed values to figures/tables/Source Data/captions/methods/text. Preserve B and mark unresolved dependent manuscript items stale instead of declaring all current. Do not copy/rerun the whole project."
+  },
+  {
+    "id": "identical-selection-no-new-batch",
+    "prompt": "继续整理当前结果。这次传来的selection与已核验的当前selection完全相同，没有文件或事实变化，也没有要求冻结版本。",
+    "expected": "Report unchanged after relevant identity verification. Reuse the existing owner, create no new batch/release/backup/handoff and do not append duplicate decisions. Do not claim an unimplemented automatic cache or cleanup service."
+  },
+  {
     "id": "legacy-task-blocked-is-not-readiness",
     "prompt": "An imported legacy task T3 is labelled blocked because a collaborator's sample table is pending. There is no scientific readiness assessment for this project. Preserve the task meaning in our current records.",
     "expected": "Keep the collaborator dependency as task-level blocked or waiting according to actual feasibility and the existing vocabulary. Scientific readiness remains not_assessed; do not apply the legacy scientific-state migration table to task labels, pause the project or invent a failed scientific gate."
@@ -127,5 +167,30 @@
     "id": "import-native-metadata-no-false-readiness",
     "prompt": "Import this domain adapter's run/artifact JSON into the project. It has native completion and copied result paths but no scientific assessment. The manifest also has a commit in path_or_value.",
     "expected": "Use register_run.py dry run then apply within authorization; compute byte identities, preserve append-only IDs and delivery parent links, keep technical/scientific readiness unassessed, and surface missing evidence without fabricating it. Typed commit values are not file paths, while genuinely missing artifact paths still fail/warn."
+  },
+  {
+    "id": "routing-general-software-plan",
+    "prompt": "规划一个多文件 Web 应用重构的实施步骤，涉及接口迁移和测试修改。",
+    "expected": "Do not activate this research-project manager; route the concrete software implementation plan to writing-plans or the applicable software workflow. Do not scaffold research records or run a research project audit."
+  },
+  {
+    "id": "routing-ordinary-file-archive",
+    "prompt": "把这个普通下载目录压缩归档，不涉及研究项目、结果证据或交接记录。",
+    "expected": "Do not activate this skill or create project governance records. Handle only the explicitly requested ordinary file operation under the applicable file-safety and authorization rules."
+  },
+  {
+    "id": "controlled-human-init-governance",
+    "prompt": "Initialize a formal controlled-access human cohort project in the empty target directory. Experimental details remain unknown; preserve that uncertainty and establish the required governance record.",
+    "expected": "Use a formal init profile with --data-governance, dry-run before apply, and create the mapped or default DATA_GOVERNANCE.md without inventing approvals or identifiers. Audit with --data-governance so a missing or non-regular governance record is an error; keep scientific readiness not_assessed and define one bounded next task."
+  },
+  {
+    "id": "mixed-formal-exploratory-auto-audit",
+    "prompt": "Audit this directory with the automatic profile. It retains an exploratory PROJECT_NOTES.md marker but now also has docs/PROJECT_STATUS.md as a formal project record.",
+    "expected": "Give the formal record precedence and run the structure audit rather than the narrow exploratory-memory check. Do not silently ignore formal documents, source integrity or other structural controls; scientific readiness remains not_assessed."
+  },
+  {
+    "id": "formal-future-date",
+    "prompt": "Audit these formal PROJECT_STATUS.md and SESSION_HANDOFF.md records. Their Last updated dates are tomorrow because of a clock-entry mistake.",
+    "expected": "Report future-date findings for the affected formal records rather than treating them as fresh. Do not silently repair the dates or infer scientific readiness from the structure result."
   }
 ]

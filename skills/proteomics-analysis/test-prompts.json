@@ -1,0 +1,18 @@
+[
+  {
+    "id": "paired",
+    "prompt": "Check a paired DIA-NN protein-group matrix with two visits per donor and compare after versus before."
+  },
+  {
+    "id": "ev",
+    "prompt": "这批EV质谱表有强度和相对比值两套列，请核对并附上提供的细胞器定位表。"
+  },
+  {
+    "id": "raw",
+    "prompt": "Can I fit raw vendor spectra as a protein abundance matrix?"
+  },
+  {
+    "id": "unpaired",
+    "prompt": "Two unrelated cohorts have equal sample counts. Can I pair RNA and protein rows by order?"
+  }
+]

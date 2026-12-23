@@ -1,5 +1,15 @@
 [
   {
+    "id": "xenograft-paired-handoff",
+    "prompt": "I have Xengsort bins and two CDX component handoffs. Prepare them for a paired analysis and stop.",
+    "expected": "Verify human graft, mouse host, animal IDs, exact sample set, reference provenance, classified FASTQ hashes and five-bin balance. Use pair_xenograft.py and preserve split QC. Stop before downstream fitting."
+  },
+  {
+    "id": "reviewed-fastq-general-handoff",
+    "prompt": "Use the paired-end FASTQ, reference and reviewed library protocol to prepare a General handoff. My samples.tsv lists the libraries in a different order. Stop at the upstream bundle.",
+    "expected": "Match exact sample IDs and check the independent unit, orientation, reference fingerprints and new output directory. Require MultiQC and complete handoff settings, preflight, then verify the published bulk-rnaseq-handoff/v1 bundle. Report QC flags and unavailable metrics. Stop before downstream modelling."
+  },
+  {
     "id": "single-species-shared-reference",
     "prompt": "I have paired-end bulk RNA-seq FASTQ and a versioned shared GRCh38/GENCODE reference bundle. Validate the inputs and prepare a reproducible HISAT2-to-featureCounts upstream run without downloading or rebuilding the reference.",
     "expected": "Confirm single-species routing, verify schema-2 reference fingerprints and FASTQ file pairing, require consistent strandedness settings plus reviewed source/evidence, run preflight before execution, and preserve provenance. Distinguish wrapper validation from untested real alignment accuracy."

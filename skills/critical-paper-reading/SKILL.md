@@ -1,6 +1,6 @@
 ---
 name: critical-paper-reading
-description: "Critically evaluate a scientific paper's claims, methods and evidence; skip ordinary summaries, translation and slide formatting. Use for 批判性阅读、论文证据审查、研究局限、审稿式评估 and journal-club scientific discussion. Keep focused questions focused."
+description: "Critically evaluate a scientific paper's claims, methods and evidence; skip ordinary summaries, translation and slide formatting. Use for 批判性阅读、论文证据审查、研究局限、审稿式评估 and journal-club scientific discussion. Keep focused questions focused. 投稿前模拟审稿、预审稿意见、mock peer review → nature-reviewer，不触发本 skill. 边界：正式投稿前模拟审稿归 nature-reviewer；普通摘要不扩大为审稿。"
 ---
 
 # Critical Paper Reading
@@ -17,8 +17,8 @@ as distinct evidence classes.
 3. Match causal language to the experimental design.
 4. Separate statistical significance from effect size, robustness, and practical
    importance.
-5. Distinguish genuine novelty from a new dataset, implementation, scale, or
-   presentation of an existing idea.
+5. Distinguish conceptual novelty from dataset, implementation or scale contributions;
+   assess resource novelty on its own evidence rather than dismissing it.
 6. Prioritize decisive weaknesses and feasible remedies over exhaustive fault
    lists.
 7. Never invent missing controls, methods, statistics, figures, or supplementary
@@ -50,7 +50,9 @@ label the limitation.
 
 Record the article identifier, preprint/published version, retrieval date and
 available corrections or retractions. A failed status lookup is `not checked`,
-not evidence that no correction exists. Read [methodology and sources](references/methodology.md)
+not evidence that no correction exists. For detailed preprint handling, version
+status recording, and language for preprint-specific cautions, read
+[Preprint handling](references/preprint-handling.md). Read [methodology and sources](references/methodology.md)
 for design-specific checks. Other skills are optional: use available tools
 directly, or assess supplied material with explicit coverage limits. No other
 skill or scLucid installation is required.
@@ -188,7 +190,7 @@ Use only the lenses relevant to the paper.
 | Domain | Priority checks |
 |---|---|
 | Single-cell or spatial omics | donor-level replication; batch and composition; annotation circularity; ambient RNA/doublets; spatial autocorrelation; integration artifacts; pseudobulk or hierarchical inference; orthogonal validation |
-| Computational method or ML | leakage; split unit; baseline and tuning fairness; ablations; calibration; uncertainty; robustness; generalization; compute cost; reproducibility |
+| Computational method or ML | leakage; split unit; baseline and tuning fairness; ablations; calibration; uncertainty; robustness; generalization; compute cost; reproducibility. For detailed checklist, read [Computational method review](references/computational-method-review.md). |
 | Clinical or translational | cohort definition; endpoint validity; confounding; missingness; calibration; decision value; external and prospective validation; clinical feasibility |
 | Wet-lab mechanism | reagent specificity; perturbation strength; off-target effects; dose and timing; rescue; necessity and sufficiency; model relevance; biological replication |
 | Multi-omics | matched units; layer-specific QC; integration assumptions; feature-selection circularity; concordance versus causality; validation of cross-layer links |
@@ -242,6 +244,11 @@ For project-extension mode, prioritize follow-ups by:
 - dependence on unavailable resources;
 - risk of merely repeating the paper.
 
+For project-extension mode, format the follow-up opportunities as handoff inputs to
+the scientific-reasoning skill's Frame mode, following
+[Research extension handoff](references/research-extension-handoff.md). This enables
+a structured transition from paper reading to research design without duplicating effort.
+
 ## Output contract
 
 Adapt length to the request. A full assessment should usually contain:
@@ -255,6 +262,7 @@ Adapt length to the request. A full assessment should usually contain:
 7. **Prioritized reviewer concerns**
 8. **Actionable follow-up plan**
 9. **Confidence and source limitations**
+10. **Version and source status** — article identifier, version (preprint/published/corrected), and correction/retraction check status
 
 For reviewer mode, organize concerns as:
 

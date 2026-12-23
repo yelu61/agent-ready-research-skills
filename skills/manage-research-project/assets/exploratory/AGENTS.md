@@ -18,6 +18,10 @@
   relevant settings, environment/reference versions and output location to the
   extent known. State missing provenance explicitly. A normal relative link to
   an existing log or record is enough; do not duplicate that record.
+- Reuse verified upstream results for rendering edits; create only affected
+  derivatives and preserve registered/frozen bytes. Keep current output links
+  in the existing note instead of making a new batch, report or handoff per chat.
+  Do not add registries just for navigation or clean up unknown dependencies.
 - Use the tools needed for the task. scLucid, other skills and formal readiness
   reports are optional for maintaining these exploratory records. Their absence
   does not prevent core project management or authorize scientific claims.

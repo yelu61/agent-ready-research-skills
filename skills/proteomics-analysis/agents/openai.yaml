@@ -1,0 +1,6 @@
+interface:
+  display_name: "Proteomics Analysis"
+  short_description: "Audit and run quantitative proteomics workflows"
+  default_prompt: "Use $proteomics-analysis to check my protein abundances, biological replicates and contrasts, then run General and audit its outputs."
+policy:
+  allow_implicit_invocation: true

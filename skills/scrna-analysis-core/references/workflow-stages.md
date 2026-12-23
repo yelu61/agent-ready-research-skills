@@ -178,3 +178,50 @@ Choose expression-only versus allele-aware methods according to assay, read
 availability and reference quality; compare orthogonal DNA/pathology when
 available. Do not promote expression-inferred clone-like groups to validated
 lineages. Current primary benchmarks are linked in [Source map](source-map.md).
+
+## 10. Cell Annotation Quality Assessment
+
+Annotation is a scientific claim, not a file operation. Record evidence for every label assigned.
+
+### Evidence hierarchy for cell type annotation
+
+| Evidence level | Description | Minimum bar |
+|---|---|---|
+| L1: Known canonical markers | Top DEGs match established markers (e.g., CD3E for T cells) | At least 3 canonical markers in top 20 DEGs |
+| L2: Reference-based transfer | SingleR, CellTypist, or Azimuth label transfer | Score > 0.5; delta (top vs. 2nd score) > 0.1 |
+| L3: Cross-validation | Annotation consistent across different resolutions or methods | Stable across ±0.2 Leiden resolution change |
+| L4: Orthogonal validation | Protein (CITEseq), spatial co-localization, or functional assay | Preferred for publication-quality annotation |
+
+### Annotation uncertainty handling
+
+Assign an "Unknown" or "Low-confidence" label when:
+- Top DEGs do not match any known cell type confidently
+- Multiple competing annotations have similar scores
+- The cluster is very small (< 30 cells) without clear markers
+
+Do not force every cluster into a named cell type. Unknown clusters require investigation, not renaming to the closest plausible cell type.
+
+### Annotation circularity check
+
+Circularity occurs when the same data used for clustering is used to "validate" the annotation:
+- DEGs from cluster X → annotate as "macrophage" → report "macrophage markers are upregulated in macrophage cluster" = circular
+- Required: use independent evidence (orthogonal assay, independent cohort, protein expression) or use known, pre-established markers (not data-derived)
+
+### Doublet contamination in annotations
+
+After annotation, re-check doublet scores per cluster. Clusters with:
+- Elevated doublet scores (mean > 0.3 from scrublet/scDblFinder)
+- Mixed lineage markers (e.g., T cell + B cell markers in same cluster)
+- Anomalously high total counts
+
+...should be flagged for doublet review before reporting as a cell type.
+
+### Annotation reporting requirements
+
+For each annotated cell type, record:
+1. Label and hierarchy level (e.g., T cell → CD8 T cell → effector CD8 T cell)
+2. Top 5 differentially expressed markers used for annotation
+3. Evidence level (L1–L4 above)
+4. Number of cells and percentage of total
+5. Confidence status (High / Medium / Low-confidence / Unknown)
+6. Whether automatic transfer was used and its score distribution

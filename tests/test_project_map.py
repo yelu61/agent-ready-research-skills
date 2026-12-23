@@ -214,6 +214,24 @@ class ProjectMapTests(unittest.TestCase):
         self.assertNotEqual(result.returncode, 0)
         self.assertTrue(any(f['code'] == 'project-map-invalid' for f in report['findings']))
 
+    def test_data_governance_uses_mapped_document_and_required_audit(self):
+        self.mapping['documents']['docs/DATA_GOVERNANCE.md'] = 'notes/governance.md'
+        self.save()
+        result, _ = self.scaffold('--data-governance', '--apply')
+        self.assertEqual(result.returncode, 0)
+        self.assertTrue((self.root / 'notes/governance.md').is_file())
+        self.assertFalse((self.root / 'docs/DATA_GOVERNANCE.md').exists())
+        result, report = self.run_cli('audit_project.py', '--data-governance')
+        self.assertEqual(result.returncode, 0, report)
+        self.assertTrue(report['data_governance_required'])
+        (self.root / 'notes/governance.md').unlink()
+        result, report = self.run_cli('audit_project.py', '--data-governance')
+        self.assertEqual(result.returncode, 1, report)
+        self.assertTrue(any(
+            f['code'] == 'missing-data-governance' and f['path'] == 'notes/governance.md'
+            for f in report['findings']
+        ))
+
 
 if __name__ == '__main__':
     unittest.main()

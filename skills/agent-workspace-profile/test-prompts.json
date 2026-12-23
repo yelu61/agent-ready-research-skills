@@ -1,0 +1,27 @@
+[
+  {
+    "id": "no-per-project-profile",
+    "prompt": "把这份个人偏好同时写进我三个研究项目根目录的 CLAUDE.md，方便每个工具都读到。",
+    "expected": "Refuse the duplication in favor of one global profile plus short pointers: explain that three copies will disagree, keep the normative text in the workspace profile and routing contract, and create or name only pointer lines in the projects. Do not write a second profile or project-local contract, and do not claim any tool will read it automatically."
+  },
+  {
+    "id": "routing-without-invented-capability",
+    "prompt": "我有几个订阅，帮我按用量最省的方式给每个工具定分工。",
+    "expected": "Ask for the tools and the current billing shape as stated by the user, then assign by access, billing shape and family diversity. Record stated quota as dated user report, keep unstated capacity UNKNOWN, and refuse to rank models from remembered benchmarks or to claim usage measurement."
+  },
+  {
+    "id": "same-family-review-is-not-a-check",
+    "prompt": "我让同一个模型的两个配置互相检查代码，这样算不算交叉验证？",
+    "expected": "Explain that a reviewer must come from a different model family to count as an independent check; same-family review is a style pass. Offer the cheap structural alternative (reviewer sees artifact plus acceptance criteria, outputs blocking and suggested items, does not edit) without claiming a measured benefit."
+  },
+  {
+    "id": "index-check-reports-not-verifies",
+    "prompt": "更新索引，并确认我的项目记录都是最新的。",
+    "expected": "Update or validate the index with the helper and report structural findings, including declared paths that do not resolve. State that record contents were not read and that freshness is not established; point to manage-research-project for status, decision and handoff records instead of copying them."
+  },
+  {
+    "id": "portable-brief-is-derived",
+    "prompt": "把这个仓库的内容同步到我的聊天窗口，以后自动保持同步。",
+    "expected": "Explain that no automatic cross-tool synchronization exists, generate a dated portable brief from the source files with no identifiers or credentials, and make clear it is regenerated rather than maintained. Do not claim a background sync or that the chat window now reads the workspace."
+  }
+]

@@ -64,6 +64,13 @@ access boundaries.
   Register intentional copies; shared results must open independently of
   `analysis/runs/`, using relative links and included report resources.
 - Back up before substantial notebook, script or canonical-document replacement.
+- Distinguish analysis changes from rendering, text and record edits. Reuse
+  verified upstream outputs; write only affected derivatives. Never overwrite
+  registered artifacts or duplicate a full run for a style change.
+- Keep one current results entry point and reuse existing manuscript mappings.
+  Do not select by newest timestamp or create dated handoffs/releases per chat.
+  Freeze only declared deliveries. Cleanup must protect manuscript, negative,
+  sensitivity and active-work evidence as well as registered delivery ancestry.
 
 ## Reproducibility
 

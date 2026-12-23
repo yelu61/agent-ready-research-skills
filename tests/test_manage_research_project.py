@@ -5,6 +5,7 @@ import subprocess
 import sys
 import tempfile
 import unittest
+from datetime import date, timedelta
 from pathlib import Path
 
 
@@ -357,6 +358,119 @@ class ManageResearchProjectTests(unittest.TestCase):
                     for finding in report["findings"]
                 )
             )
+
+    def test_formal_audit_reports_future_update_dates(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "project"
+            scaffold = run_script(
+                SCAFFOLD, str(target), "--profile", "research", "--apply"
+            )
+            self.assertEqual(scaffold.returncode, 0, scaffold.stderr)
+            future = (date.today() + timedelta(days=1)).isoformat()
+            for relative in ("docs/PROJECT_STATUS.md", "docs/SESSION_HANDOFF.md"):
+                path = target / relative
+                text = path.read_text(encoding="utf-8")
+                path.write_text(
+                    text.replace(date.today().isoformat(), future),
+                    encoding="utf-8",
+                )
+
+            result = run_script(AUDIT, str(target), "--profile", "research", "--json")
+            self.assertEqual(result.returncode, 0, result.stderr)
+            findings = json.loads(result.stdout)["findings"]
+            future_findings = [item for item in findings if item["code"] == "future-date"]
+            self.assertEqual(
+                {item["path"] for item in future_findings},
+                {"docs/PROJECT_STATUS.md", "docs/SESSION_HANDOFF.md"},
+            )
+            self.assertFalse(any(item["code"] == "stale-document" for item in findings))
+
+    def test_data_governance_scaffold_and_required_audit(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "controlled-project"
+            scaffold = run_script(
+                SCAFFOLD, str(target), "--profile", "research", "--apply"
+            )
+            self.assertEqual(scaffold.returncode, 0, scaffold.stderr)
+
+            missing = run_script(
+                AUDIT,
+                str(target),
+                "--profile",
+                "research",
+                "--data-governance",
+                "--json",
+            )
+            self.assertEqual(missing.returncode, 1, missing.stderr)
+            missing_report = json.loads(missing.stdout)
+            self.assertTrue(missing_report["data_governance_required"])
+            self.assertIn(
+                "missing-data-governance",
+                {item["code"] for item in missing_report["findings"]},
+            )
+
+            governance_path = target / "docs/DATA_GOVERNANCE.md"
+            governance_path.mkdir()
+            invalid = run_script(
+                AUDIT,
+                str(target),
+                "--profile",
+                "research",
+                "--data-governance",
+                "--json",
+            )
+            self.assertEqual(invalid.returncode, 1, invalid.stderr)
+            self.assertIn(
+                "invalid-data-governance",
+                {item["code"] for item in json.loads(invalid.stdout)["findings"]},
+            )
+            governance_path.rmdir()
+
+            governed = run_script(
+                SCAFFOLD,
+                str(target),
+                "--mode",
+                "retrofit",
+                "--profile",
+                "research",
+                "--data-governance",
+                "--apply",
+                "--json",
+            )
+            self.assertEqual(governed.returncode, 0, governed.stderr)
+            self.assertTrue((target / "docs/DATA_GOVERNANCE.md").is_file())
+            audited = run_script(
+                AUDIT,
+                str(target),
+                "--profile",
+                "research",
+                "--data-governance",
+                "--json",
+            )
+            self.assertEqual(audited.returncode, 0, audited.stderr)
+            self.assertNotIn(
+                "missing-data-governance",
+                {item["code"] for item in json.loads(audited.stdout)["findings"]},
+            )
+
+    def test_exploratory_scaffold_rejects_formal_governance_without_writes(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "pilot"
+            result = run_script(
+                SCAFFOLD,
+                str(target),
+                "--profile",
+                "exploratory",
+                "--data-governance",
+                "--apply",
+                "--json",
+            )
+            self.assertEqual(result.returncode, 1)
+            self.assertIn(
+                "formal profile",
+                json.loads(result.stdout)["conflicts"][0]["reason"],
+            )
+            self.assertFalse(target.exists())
 
 
 if __name__ == "__main__":

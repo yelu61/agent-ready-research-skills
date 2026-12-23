@@ -1,0 +1,8 @@
+interface:
+  display_name: Agent Workspace Profile
+  short_description: One global profile and routing contract for many AI tools
+  default_prompt: Use $agent-workspace-profile to establish or revise the global
+    personal profile, the tool routing contract and the project index, keeping
+    project records in their own owners and reporting only what was verified.
+policy:
+  allow_implicit_invocation: true

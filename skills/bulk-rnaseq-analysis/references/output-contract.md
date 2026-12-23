@@ -21,7 +21,7 @@ machine-readable manifest beside the outputs:
 ```json
 {
   "backend": "rnaseq-templates",
-  "backend_revision": "<git-commit>",
+  "backend_revision": "<full-git-commit-or-sha256-revision>",
   "analysis_type": ["deg", "enrichment"],
   "species": "human",
   "input_scale": "raw-counts",
@@ -40,6 +40,11 @@ Prefer relative paths inside the analysis project. Never include credentials,
 tokens, private remote URLs, or unrelated absolute home-directory paths.
 
 ## Two-layer ownership
+
+The [locked General launcher](locked-execution.md) emits a local, uncurated
+portable export under `results/<run-id>` only after successful native audit.
+Its `registration.json` is a proposed registration. Verify `SHA256.json` before
+reuse and review privacy, figures, QC and scientific interpretation separately.
 
 - The native run bundle is complete and immutable; it preserves backend-native
   tables, figures, configuration, logs, and session information.
@@ -80,6 +85,13 @@ Check cached input/config/backend identity before reuse. Keep completed source
 runs immutable; a derivative run records its parent and changed scope. Reuse
 only supported backend interfaces, and disclose a missing continuation API
 rather than quietly reimplementing the pipeline in a project script.
+
+For a declared General workflow, run `scripts/audit_native_run.py --spec ...
+--run ...` before registration/export. It checks completed finalization,
+requested native stages, ORA/GSEA collection coverage, and ID/symbol fields.
+This audit is the stable boundary between workflow orchestration and the
+RNAseq-Templates engine; project extensions remain downstream consumers of the
+audited native bundle.
 
 ## Portable complete delivery
 
@@ -257,6 +269,12 @@ artifacts explicitly so figure-stage updates do not create another full result
 tree or silently drop threshold layers.
 
 ## Cross-backend handoffs
+
+General runs with [upstream inputs](bulk-handoff.md) retain a receipt in
+`0-Config/upstream_handoff.json` and all 11 file identities in `run_inputs.csv`.
+For `inputs.handoff`, native audit verifies the original files, receipt and
+run-relative input roles and checksums. Keep the complete handoff inside
+the research project and outside the downstream run for registration.
 
 Use explicit, versioned files:
 

@@ -2,7 +2,7 @@
 
 [English README](README.md) · [依赖与验证边界](DEPENDENCIES.md) · [更新记录](CHANGELOG.md)
 
-本仓库维护六个可独立安装的科研技能。仓库中存在某个技能，不表示它已经在每个
+本仓库维护可独立安装的科研技能。仓库中存在某个技能，不表示它已经在每个
 客户端中安装；安装也不会自动安装分析软件、读取所有项目或启动工作流。
 
 ## 选择合适的技能
@@ -10,8 +10,11 @@
 | 当前任务 | 技能 | 主要结果 |
 |---|---|---|
 | 项目规划、卡点诊断、阶段验收、跨项目排序、记录与交接 | [manage-research-project](skills/manage-research-project/SKILL.md) | 有依据的下一步、必要记录和可追溯交付 |
+| 公共组学与肿瘤多组学资源统计、访问条件、更新核验与快照比较 | [omics-resource-monitor](skills/omics-resource-monitor/SKILL.md) | 91 项分类资源台账、细分统计、离线 HTML 趋势仪表盘、通知载荷和下游交接 JSON |
 | 从 bulk RNA-seq FASTQ 到基因计数 | [bulk-rnaseq-upstream](skills/bulk-rnaseq-upstream/SKILL.md) | 输入/参考检查和符合运行条件的上游流程 |
 | bulk RNA-seq 或癌症队列下游工作流 | [bulk-rnaseq-analysis](skills/bulk-rnaseq-analysis/SKILL.md) | 后端选择、设计/输入检查、分析与可复现交付 |
+| 蛋白质谱定量矩阵、差异蛋白、EV 可选注释 | [proteomics-analysis](skills/proteomics-analysis/SKILL.md) | 样本与模型核查、定量比较、功能富集、跨组学交接 |
+| RNA 与蛋白组联合分析 | [cross-omics-analysis](skills/cross-omics-analysis/SKILL.md) | 核对两个 General 结果、对齐比较方向、计算跨基因一致性和有标本依据的配对相关 |
 | 批判性评价一篇论文 | [critical-paper-reading](skills/critical-paper-reading/SKILL.md) | 主张—证据映射、局限与后续验证建议 |
 | 研究设计、机制推断、替代解释与结论边界 | [scientific-reasoning](skills/scientific-reasoning/SKILL.md) | 明确问题、证据需求、可区分解释和验证计划 |
 | 单细胞流程、整合、注释或患者级推断 | [scrna-analysis-core](skills/scrna-analysis-core/SKILL.md) | 对应流程决策、数据/设计检查和解释边界 |
@@ -24,6 +27,28 @@
 替代科学验证，分析技能也不会因此自动获得修改整个研究目标的授权。
 
 ## 调用方式
+
+> 用 proteomics-analysis 审查定量矩阵和分组表，按独立个体比较处理和对照。
+> 分开报告检出和丰度，附上提供的亚细胞定位表，运行后核验跨组学交接文件。
+
+> 用 cross-omics-analysis 核对 RNA 和蛋白的 General 结果，按同一处理和时间点比较方向。
+> 分别给出可检验基因的覆盖率和九宫格。没有同一标本证据时仅做条件层面的分析。
+
+双端 bulk FASTQ 到 General 的请求可以直接写成下面的形式。
+
+> 用 bulk-rnaseq-upstream 核对这批双端 FASTQ、参考和链特异性证据，
+> 按样本表生成 v1 交接包。再用 bulk-rnaseq-analysis 核查配对和批次设计，
+> 在 General 比较 Treatment 和 Control，保留上游 QC 和运行证据。
+
+配置和验证方法见[交接说明](skills/bulk-rnaseq-analysis/references/bulk-handoff.md)。
+已有矩阵可以直接交给下游。锁定版本、交互设计和自动交付见
+[批量运行说明](skills/bulk-rnaseq-analysis/references/locked-execution.md)。
+
+> 用 bulk-rnaseq-analysis 检查对方给的 counts 表和样本表，确认物种、定量方式、
+> 样本名与独立实验单位。若是未归一化的基因整数计数，用 General 比较两组的
+> 配对前后变化，输出组间变化差、组内效应和交互项 LRT。保留运行证据并验证本地交付包。
+
+如果只有 TPM、FPKM、VST 或未知尺度，先报告适用范围与缺失信息，不要直接运行计数模型。
 
 在对应项目的 Codex 任务中，直接写出技能名和需求，例如：
 

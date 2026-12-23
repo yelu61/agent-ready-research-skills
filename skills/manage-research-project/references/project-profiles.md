@@ -24,10 +24,13 @@ choosing methods.
 
 ## Single-cell and spatial omics
 
-- Record donor/sample as the experimental unit; never treat cells as biological
-  replicates.
-- Record donor → specimen → capture/library → cell hierarchy and check that
-  inference or data splitting does not leak donors across groups.
+- Identify the independent unit from the actual intervention/allocation and study
+  design. In donor-derived studies this is usually the donor or sample; never
+  infer independent biological replication from a large number of cells alone.
+- Record the applicable hierarchy, for example donor → specimen → capture/library
+  → cell, and check that inference or data splitting does not leak independent
+  subjects across groups. Cell-line or in-vitro studies may instead have a
+  well, culture batch or another genuinely independent assignment unit.
 - Track raw counts, normalized matrices, embeddings and integrated objects.
 - Record QC, doublet, batch integration, annotation hierarchy and excluded cells.
 - Distinguish descriptive cell-level plots from sample-level inference.

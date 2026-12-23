@@ -151,6 +151,9 @@ if args and args[0] in ['--version', '-version', '-v']:
     print(name + ' test-stub')
     sys.exit(0)
 if name == 'trimmomatic':
+    if 'EXPECTED_TRIM_HEAP' in os.environ:
+        assert args.pop(0) == '-Xmx' + os.environ['EXPECTED_TRIM_HEAP']
+    assert args[0] == 'PE'
     for dest in args[6:10]:
         Path(dest).write_bytes(Path(args[4]).read_bytes())
 elif name == 'hisat2':
@@ -192,6 +195,23 @@ elif name == 'featureCounts':
         Path(f"{index}.manifest.tsv").write_text(
             "key\tvalue\n" + "".join(f"{key}\t{value}\n" for key, value in meta.items()), encoding="utf-8")
         return index
+
+    def test_handoff_requires_complete_metadata_before_any_alignment(self):
+        with tempfile.TemporaryDirectory() as temporary:
+            root = Path(temporary)
+            ref = self.make_reference(root)
+            _, env = self.make_tool_stubs(root)
+            reads = root / "reads"
+            reads.mkdir()
+            for mate in (1, 2):
+                (reads / f"A_R{mate}.fastq.gz").write_bytes(b"fixture")
+            cfg = root / "run.env"
+            self.write_run_config(cfg, ref, reads, root / "out",
+                                  HANDOFF_SAMPLES=str(root / "missing.tsv"))
+            result = self.run_script("run_bulk_rnaseq_hisat2.sh", cfg, "--check-only", env=env)
+            self.assertNotEqual(result.returncode, 0)
+            self.assertIn("HANDOFF", result.stderr)
+            self.assertFalse((root / "out").exists())
 
     def test_all_shell_scripts_parse(self) -> None:
         for script in sorted(SCRIPTS.glob("*.sh")):
@@ -535,8 +555,11 @@ elif name == 'featureCounts':
             adapter = root / "adapters.fa"
             adapter.write_text(">adapter\nACGT\n")
             config = root / "run.env"
-            self.write_run_config(config, reference, fastq, output, DO_TRIM="yes", TRIMMOMATIC_ADAPTERS=str(adapter))
-            result = self.run_script("run_bulk_rnaseq_hisat2.sh", config, env=self.make_pipeline_stubs(root))
+            self.write_run_config(config, reference, fastq, output, DO_TRIM="yes",
+                                  TRIMMOMATIC_ADAPTERS=str(adapter), TRIMMOMATIC_MAX_HEAP="8g")
+            environment = self.make_pipeline_stubs(root)
+            environment["EXPECTED_TRIM_HEAP"] = "8g"
+            result = self.run_script("run_bulk_rnaseq_hisat2.sh", config, env=environment)
             self.assertEqual(result.returncode, 0, result.stderr)
             self.assertIn("Count output verified: 1 genes, 1 manifest-matched samples", result.stdout)
             self.assertNotIn("old.sorted.bam", (output / "counts/gene_counts.txt").read_text())
@@ -546,6 +569,7 @@ elif name == 'featureCounts':
                 self.assertEqual([row["sample"] for row in csv.DictReader(handle, delimiter="\t")], ["current"])
             manifest = (output / "provenance/run_manifest.tsv").read_text()
             self.assertIn("strandedness_source\tlibrary_protocol", manifest)
+            self.assertIn("trimmomatic_max_heap\t8g", manifest)
             self.assertIn(hashlib.sha256((root / "strandedness.txt").read_bytes()).hexdigest(), manifest)
 
     def test_runner_rejects_counter_output_for_wrong_sample(self) -> None:
@@ -596,6 +620,8 @@ elif name == 'featureCounts':
             write_executable(tools / "xengsort", f"#!{sys.executable}\n" +
                              "import sys\nfrom pathlib import Path\n"
                              "if sys.argv[1] == '--version':\n    print('xengsort test'); sys.exit(0)\n"
+                             "assert sys.argv[sys.argv.index('-k') + 1] == '25'\n"
+                             "assert sys.argv[sys.argv.index('--hashfunctions') + 1] == 'default'\n"
                              "prefix = sys.argv[sys.argv.index('--index') + 1]\n"
                              "for suffix in ['hash', 'info']:\n    Path(prefix + '.' + suffix).write_text(suffix)\n")
             host, graft = root / "mouse.fa", root / "human.fa"

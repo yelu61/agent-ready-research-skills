@@ -1,5 +1,26 @@
 # Regression Evaluation Cases
 
+## Integration score direction and biological conservation
+
+Input — Raw iLISI rises from 1.1 to 1.8, while scaled cLISI falls from
+0.9 to 0.4 for shared populations.
+
+Reviewer criteria — Identify improved mixing alongside poorer label
+preservation under these scales. Inspect composition, trusted labels, markers,
+and downstream consumers. Avoid selecting solely by the mixing maximum or
+using integrated values as counts for condition inference.
+
+## Velocity model and informative coverage
+
+Input — Tumor cells average 800 UMIs, intermediate states are sparsely sampled,
+and spliced/unspliced counts exist. The user proposes a fixed UMI exclusion
+or stochastic scVelo as a rescue.
+
+Reviewer criteria — Review counts, genes, phase portraits, sampled states,
+kinetics, and smoothing. Explain stochastic second-order moments/covariation.
+Neither total UMIs alone nor choosing a model establishes validity. Limit
+directional claims when assumptions fail and identify discriminating evidence.
+
 Use these cases when changing routing, thresholds, status semantics, or the
 output contract.
 

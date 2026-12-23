@@ -5,7 +5,100 @@ skill-scoped semantic-version tags.
 
 ## Unreleased
 
+### Added
+
+- Add proteomics-analysis with an offline Proteomics-Templates adapter for protein-group matrices, design review, optional annotation, checked handoff and independent run audits.
+- Add cross-omics-analysis for RNA and protein General parent checks, direction-aware comparisons, optional explicit specimen matching and offline output verification.
+
+- Added a standard CDX/PDX human graft and mouse host route, a detached
+  split-to-component receipt and a paired General launcher. Versioned maps
+  support ortholog effects, pathway direction and exploratory ligand–receptor
+  associations. Separate vendor matrices require documented classification.
+
+- Added the Apple Silicon bulk and Xengsort recipes to the upstream runtime
+  freeze profile when present. Documented micromamba activation and explicit exports.
+- Added a validated optional `TRIMMOMATIC_MAX_HEAP` setting and manifest
+  field. Clarified paired-fragment denominators and pilot strand screening.
+- Updated the paired-end Xengsort index builder for 2.2.2 with k=25 and the
+  default hash layout, recorded both settings, normalized the five pairs of
+  output files, and switched split QC to FastQC's supported `--outdir`.
+  Verified the separate Python 3.12 branch on synthetic pairs with real binaries.
+
+- Added an explicit SHA-256 local release lock for Upstream-Pipelines and
+  RNAseq-Templates General alongside clean Git locks. Added verified upstream
+  execution and General batch delivery, native audit, recovery and relocation
+  checks for paired FASTQ handoffs or external counts. The General specification
+  supports a categorical interaction, named contrasts and optional omnibus LRT.
+  Rebind revised capabilities against exact evidence before execution.
+
+- Added opt-in `bulk-rnaseq-handoff/v1` production, standalone verification,
+  paired-end FASTQ routing and Upstream-Pipelines discovery. General input
+  readiness and native audit bind the manifest and its members. Independent
+  synthetic tests cover QC, identity, drift and incomplete runs. The upstream
+  runner also handles project paths containing spaces with HISAT2 launchers
+  that reparse quoted arguments.
+
+- Added `agent-workspace-profile` for the cross-tool configuration problem: one
+  global profile, one routing contract and one machine-readable project index
+  serve many AI tools without copying a profile into every project. Includes a
+  four-step project vocabulary (`ask`, `frontier`, `local`, `deliver`),
+  cross-family review discipline, a portable brief for windows that cannot read
+  the workspace, and `profile_index.py`, which validates the index, reports
+  declared paths that do not resolve and never reads project record contents.
+  Projects outside the workspace — a synced folder or an external disk — are
+  declared through one `project_anchor` and an `as_of_when` date rather than a
+  fabricated relative path. Project state, readiness and handoff stay with
+  `manage-research-project`.
+
+- Added `omics-resource-monitor` with a six-resource registry, source-attributed
+  GEO/SRA/BioStudies/GDC/PRIDE/MetaboLights snapshot collection, offline Chinese
+  Markdown/CSV/JSON reports, compatible-metric comparisons and deterministic
+  response-failure and schema-validation tests. Expanded the package to 91
+  categorized entries covering tumor single-cell, perturbation, proteomics,
+  spatial, immunology and related resources; screenshot-derived and suggested
+  entries remain explicitly unverified, with no automatic collector implied.
+  Added explicit dimensioned query plans, offline HTML/SVG dashboards with
+  missing-data and denominator-change guards, notification-only event payloads
+  and non-executing project/dataset/data-availability handoffs. No scheduler,
+  message delivery, website deployment or controlled-data downloader is included.
+
 ### Changed
+
+- Reconciled new method references with claim-specific evidence review. Defined
+  raw/scaled LISI and distinct package APIs, corrected velocity model guidance,
+  removed unsupported universal thresholds, and separated enrichment nulls,
+  sample-level scoring, prediction ranking, and absolute-risk calibration.
+  Added counterexample cases and revised cross-skill evaluation criteria.
+- Restored self-contained packages by moving repository governance outside
+  installable skills and preserving skill changelogs in repository docs.
+  Aligned resource-comparison regression expectations with membership and
+  status-change event semantics.
+
+- Hardened `manage-research-project` audit routing and governance: every known
+  formal control record now takes precedence over a retained exploratory marker,
+  formal future update dates are reported, and an explicit `--data-governance`
+  scaffold/audit option creates or requires the mapped governance record for
+  declared sensitive-data projects. Narrowed research-only discovery and
+  clarified independent-unit rules without changing readiness v1 semantics.
+
+- Added change-scoped output discipline to `manage-research-project`: reuse
+  verified upstream results, separate analysis/render/text edits, preserve a
+  single current selection, and freeze only declared delivery milestones.
+  Added legacy navigation without registry scaffolding, manuscript/source-data
+  mapping, release scope checks and retention of scientific dependencies beyond
+  registered delivery ancestry. Updated project instruction templates and
+  behavioral scenarios; helper APIs and scientific acceptance rules are unchanged.
+
+- Clarified conceptual versus resource novelty in paper review and removed the
+  retired differential-review routing hint from bulk analysis discovery.
+
+- Removed the optional differential-analysis-review handoff after reference-quality
+  audit; scRNA inference review stays with the package statistical-inference reference.
+
+- Clarified skill discovery boundaries for research planning, modality workflows,
+  evidence reasoning and paper review without changing their execution procedures.
+  Preserved task-scoped automatic selection and separated software planning from
+  research project management.
 
 - Added explicit artifact selection and portable current results to
   `manage-research-project`: free destination/group names, preview/apply,

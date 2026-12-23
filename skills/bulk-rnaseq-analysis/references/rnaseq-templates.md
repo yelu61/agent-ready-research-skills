@@ -2,6 +2,10 @@
 
 ## Repository contract
 
+For an explicitly frozen General runtime use the v2 lock's file manifest and
+[batch execution guide](locked-execution.md). That profile deliberately omits
+the repository notebooks. Check these discovery sentinels on the source tree.
+
 Validate the root by checking for:
 
 - `RNAseq_lib/`
@@ -116,10 +120,31 @@ not-applicable outcomes need recorded reasons; failures require repair or an
 explicitly scoped incomplete handoff. Nominal-P layers remain exploratory.
 QC, model fitting, full-ranking GSEA and fixed-set GSVA are shared once.
 
+Keep stable feature identity separate from presentation. `FEATURE_ID_COL` is
+the unique model row key; `FEATURE_SYMBOL_COL` is the human-readable label used
+by figures and enrichment. A separate `FEATURE_ANNOTATION_FILE` is allowed.
+The backend retains ID, symbol, Entrez and mapping status in DEG tables, and
+collapses duplicate symbols only in the post-model display/scoring matrix. If
+the count key is already a symbol, set both fields to that same column.
+
+Use `ENRICHMENT_COLLECTIONS` for a named, frozen multi-database contract (for
+example GO, Reactome, KEGG and Hallmark). Each entry specifies `GO`, `KEGG` or
+`CUSTOM`, its reference/version and ORA/GSEA switches. In this mode the native
+bundle must contain `ORA_collection_status.csv` for threshold × comparison ×
+collection × all/up/down and `GSEA_collection_status.csv` for comparison ×
+collection. The default ORA universe should be the tier-specific eligible
+tested/mapped features; changing the universe or registry is an enrichment
+derivative, not a model refit.
+
 Read the saved all-gene results for new threshold selection; do not mistake
 them for filtered DEG lists. Secondary tests inherit configured comparisons,
 pairing, test and adjustment. Frozen `GO_REFERENCE`/`KEGG_REFERENCE` resources
 use the backend's documented Entrez TERM2GENE format and are recorded inputs.
+
+After a declared General run finishes, use `scripts/audit_native_run.py` from
+this skill against the same spec and native run. Do not accept a directory
+merely because it contains some DEG tables: finalization, requested stages,
+collection grids and ID/symbol table fields must all be present.
 
 For validated General runs:
 

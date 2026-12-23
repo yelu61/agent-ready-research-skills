@@ -2,6 +2,7 @@
 from __future__ import annotations
 
 import hashlib
+import csv
 import json
 import math
 from pathlib import Path
@@ -33,6 +34,32 @@ def sha256_file(path: Path) -> str:
         for chunk in iter(lambda: handle.read(1 << 20), b""):
             digest.update(chunk)
     return digest.hexdigest()
+
+
+def checked_handoff(spec: dict, spec_dir: Path) -> tuple[Path, dict]:
+    """Resolve only local data. A handoff never changes the declared analysis."""
+    from bulk_handoff import validate
+    path = spec_dir / spec["inputs"]["handoff"]
+    try:
+        data = validate(path)
+    except csv.Error as error:
+        raise ValueError(f"invalid handoff TSV: {error}") from error
+    workflow = spec.get("workflow", {})
+    if (spec["backend"] != "rnaseq-templates" or spec["task"] != "deg" or
+            workflow.get("entry_interface") != "general-shared-stages"):
+        raise ValueError("inputs.handoff requires RNAseq-Templates General DEG")
+    for key in ("experimental_unit", "input_scale"):
+        if spec[key] != data[key]:
+            raise ValueError(f"handoff conflicts with {key}")
+    if workflow.get("feature_id_type", data["feature_id_type"]) != data["feature_id_type"]:
+        raise ValueError("handoff conflicts with feature_id_type")
+    if workflow.get("species", data["species"]) != data["species"]:
+        raise ValueError("handoff conflicts with species")
+    for field, name in (("counts", "counts.tsv"), ("metadata", "samples.tsv"),
+                        ("samples", "samples.tsv"), ("features", "features.tsv")):
+        if field in spec["inputs"] and (spec_dir / spec["inputs"][field]).resolve() != (path.parent / name).resolve():
+            raise ValueError(f"handoff conflicts with inputs.{field}")
+    return path, data
 
 
 def canonical_hash(payload: object) -> str:

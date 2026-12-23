@@ -18,7 +18,7 @@ from pathlib import Path
 
 SCRIPT_DIR = Path(__file__).resolve().parent
 sys.path.insert(0, str(SCRIPT_DIR))
-from analysis_contract import canonical_hash, read_json, scale_error, sha256_file, validate_json
+from analysis_contract import canonical_hash, checked_handoff, read_json, scale_error, sha256_file, validate_json
 from backend_lock import BackendLockError, read_lock, verify_checkout
 from prediction_evidence import check_prediction_evidence
 
@@ -33,6 +33,17 @@ def validate_spec(spec: object) -> list[str]:
     if not errors and spec["task"] in {"deg", "limma-voom", "time-course"}:
         if not spec["design"].get("formula", "").strip().startswith("~"):
             errors.append("design.formula must explicitly declare the model for this task")
+    if not errors and "workflow" in spec:
+        workflow = spec["workflow"]
+        for field in ("requested_modules", "comparison_names", "threshold_names", "enrichment_collections"):
+            values = workflow.get(field, [])
+            if len(values) != len(set(values)):
+                errors.append(f"workflow.{field} must not contain duplicates")
+        requested = set(workflow.get("requested_modules", []))
+        if requested.intersection({"ora", "gsea"}) and not workflow.get("enrichment_collections"):
+            errors.append("workflow.enrichment_collections is required when ORA or GSEA is requested")
+        if "ora" in requested and not workflow.get("threshold_names"):
+            errors.append("workflow.threshold_names is required when ORA is requested")
     return errors
 
 
@@ -54,6 +65,12 @@ def validate_capabilities(caps: object) -> None:
                 or any(not isinstance(x, str) or x not in CLAIM_MODES for x in modes)
                 or gate.get("status") not in {"available", "unavailable"}):
             raise ValueError("invalid/duplicate gate, status or explicit claim mode set")
+        for field in ("modules", "contracts"):
+            values = gate.get(field, [])
+            if (not isinstance(values, list)
+                    or any(not isinstance(x, str) or not x for x in values)
+                    or len(values) != len(set(values))):
+                raise ValueError(f"capability gate {field} must contain unique non-empty strings")
         pairs.add(pair)
         ids.add(gate["gate_id"])
 
@@ -90,18 +107,77 @@ def evaluate(spec: dict, capabilities: dict, spec_dir: Path | None = None) -> di
         return blocked(gate["gate_id"],
                        [f"requested mode '{spec['claim_class']}' is not an available capability; declared modes: {gate['allowed_claim_modes']}"],
                        gate.get("min_fix", "Choose a supported question/mode; prediction is not causal evidence."))
+    workflow = spec.get("workflow", {})
+    requested_modules = workflow.get("requested_modules", [])
+    missing_modules = sorted(set(requested_modules) - set(gate.get("modules", [])))
+    if missing_modules:
+        return blocked(gate["gate_id"],
+                       ["backend capability does not cover requested module(s): " + ", ".join(missing_modules)],
+                       "Use a backend revision with reviewed module support, or explicitly reduce the requested workflow.")
+    required_contracts = set()
+    design = spec["design"]
+    if task == "deg" and backend == "rnaseq-templates":
+        complex_terms = bool(re.search(r"[:*/^]|%in%|[()]", formula))
+        if complex_terms or any(design.get(k) for k in ("interaction", "modifier", "weights", "interaction_lrt")):
+            mod, weights = design.get("modifier"), design.get("weights", {})
+            comparisons = workflow.get("comparison_names", [])
+            terms = [part.strip() for part in formula.lstrip("~").split("+")]
+            interaction = [s.replace(" ", "") for s in terms if "*" in s or ":" in s]
+            valid = {a+op+b for op in "*:" for a,b in (("condition",str(mod)),(str(mod),"condition"))}
+            if (design.get("interaction") is not True or not mod or mod in {"condition","pair_id","patient_id","sample"}
+                    or not re.fullmatch(r"[A-Za-z][A-Za-z0-9._]*",mod)
+                    or len(interaction)!=1 or interaction[0] not in valid or re.search(r"[/^()]|%in%",formula)
+                    or (":" in interaction[0] and not {"condition",mod}.issubset(terms))
+                    or workflow.get("entry_interface") != "general-shared-stages"
+                    or not comparisons or set(weights) != set(comparisons)
+                    or any(sorted(w.values()) not in ([1],[-1,1]) for w in weights.values())
+                    or set(requested_modules) & {"gsva","single-genes","tf","tme"}):
+                return blocked(gate["gate_id"],["interaction requires explicit, supported General contrasts"],
+                               "Declare condition * modifier with named simple (+1) or difference (+1/-1) weights for each comparison.")
+            required_contracts.add("factor-interaction")
+            if design.get("interaction_lrt"):
+                required_contracts.add("interaction-lrt")
+        if "config" in spec["inputs"] and workflow.get("entry_interface") == "general-shared-stages":
+            required_contracts.add("locked-delivery")
+    if "handoff" in spec["inputs"]:
+        required_contracts.add("bulk-rnaseq-handoff/v1")
+    if workflow.get("entry_interface") == "general-shared-stages":
+        required_contracts.add("general-shared-stages")
+    if workflow.get("display_label") == "symbol" and workflow.get("feature_id_type") != "symbol":
+        required_contracts.add("stable-id-display-symbol")
+    if workflow.get("enrichment_collections"):
+        required_contracts.add("frozen-multi-collection")
+    if len(workflow.get("threshold_names", [])) > 1:
+        required_contracts.add("multi-threshold")
+    if workflow.get("require_native_bundle"):
+        required_contracts.add("native-stage-accounting")
+    missing_contracts = sorted(required_contracts - set(gate.get("contracts", [])))
+    if missing_contracts:
+        return blocked(gate["gate_id"],
+                       ["backend capability does not cover required contract(s): " + ", ".join(missing_contracts)],
+                       "Use a reviewed backend revision exposing the declared workflow contracts.")
     if task == "external-validation" and spec["claim_class"] == "predictive":
         problems = check_prediction_evidence(spec, spec_dir)
         if problems:
             return blocked(gate["gate_id"], problems, gate["min_fix"])
     return {"verdict": "compatible", "gate_id": gate["gate_id"],
             "allowed_claim_modes": gate["allowed_claim_modes"],
+            "requested_modules": requested_modules,
+            "required_contracts": sorted(required_contracts),
             "reasons": [], "min_fix": "", "evidence": gate.get("evidence", "")}
 
 
 def input_hashes(spec: dict, spec_dir: Path) -> tuple[dict, list[str]]:
     hashes, errors = {}, []
     for name, rel in spec["inputs"].items():
+        if name == "handoff":
+            _, bundle = checked_handoff(spec, spec_dir)
+            hashes[name] = bundle["manifest_sha256"]
+            hashes["handoff_files"] = bundle["files"]
+            continue
+        if name == "handoff_files":
+            errors.append("handoff_files is reserved for verified handoff hashes")
+            continue
         path = (spec_dir / rel).resolve()
         if not path.is_file():
             errors.append(f"input '{name}' not found: {path}")
@@ -182,7 +258,9 @@ def execution_binding(spec: dict, caps: dict, caps_path: Path,
 def fingerprints(caps_path: Path) -> dict:
     paths = {"capabilities": caps_path, "spec_schema": SPEC_SCHEMA,
              "lock_schema": ASSETS / "schemas" / "backend-lock-v1.schema.json"}
-    for name in ("preflight.py", "analysis_contract.py", "prediction_evidence.py", "backend_lock.py"):
+    paths["snapshot_schema"] = ASSETS / "schemas" / "backend-lock-v2.schema.json"
+    for name in ("preflight.py", "analysis_contract.py", "prediction_evidence.py", "backend_lock.py", "bulk_handoff.py",
+                 "audit_native_run.py", "build_run_registration.py", "run_general.py", "run_upstream.py"):
         paths[f"evaluator:{name}"] = SCRIPT_DIR / name
     return {key: sha256_file(path) for key, path in paths.items()}
 
@@ -209,7 +287,7 @@ def make_record(spec_path: Path, caps_path: Path, mode: str,
             if verdict["verdict"] != "blocked":
                 verdict = blocked("backend.binding", [], "")
             verdict["reasons"].append(str(exc))
-            verdict["min_fix"] += " Obtain a clean locked checkout and reuse or create its revision-specific capability binding; planning/audit remain available."
+            verdict["min_fix"] += " Obtain a verified checkout or frozen release with a revision-specific capability binding. Planning and audit remain available."
     ready = mode == "execute" and binding is not None and verdict["verdict"] == "compatible"
     verdict["capability_verdict"] = verdict["verdict"]
     verdict["verdict"] = "ready" if ready else ("plan-only" if verdict["verdict"] == "compatible" else "blocked")

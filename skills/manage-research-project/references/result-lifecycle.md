@@ -6,6 +6,9 @@ This is a local file workflow, not an analysis runner or a scientific acceptance
 decision. `register_run.py` remains the sole writer of `RUNS.tsv` and
 `ARTIFACTS.tsv`; the lifecycle helper reads those immutable identities.
 
+Read [output-discipline.md](output-discipline.md) for batch prevention, legacy
+navigation, manuscript mapping and the limits of dependency discovery.
+
 ## Select files, not required panels
 
 Each selected item is a registered output artifact plus a destination relative
@@ -29,6 +32,8 @@ figure numbering, or fixed `tables/figures/report` hierarchy is required.
 ```
 
 The selection is the **complete next managed selection**, not an append request.
+For a one-file revision, retain every unaffected entry in the next selection;
+do not submit only the replacement file.
 Leaving an old managed file out removes it from current results after preserving
 one rollback snapshot. A successful new analysis stays a candidate until this
 explicit selection names its artifacts. Do not choose a run by newest timestamp.
@@ -67,6 +72,13 @@ nonstandard delivery paths need a verified map before using this helper.
   source lineage or scientific acceptance. A release name cannot be rebound.
   Register a manual analysis output and its real dependencies when provenance
   is needed. Hashes show byte consistency, not authenticity.
+
+Inventory current contents against delivery scope before release; there is no
+exclusion option. Preserve unrelated/private notes rather than silently including
+or deleting them for submission. See the explicit-package alternative in
+[output-discipline.md](output-discipline.md) when scopes differ. Large selections
+need capacity for staging, rollback and release copies; helpers do not deduplicate
+storage or check quotas.
 
 Current selection does not add a parallel mutable artifact registry. References
 to native IDs stay in the generated selection manifest. If an immutable release
@@ -128,6 +140,9 @@ Recovery is explicit and manual in this version:
 parent artifact IDs and producing-run input IDs across current results, the
 rollback snapshot and all releases. It recognizes mapped native-run roots and
 registered `runs/` / `tcga_runs/` paths. Unknown directories are not candidates.
+Also inspect dependencies in manuscript claims, decisions, validation and active
+work before cleanup. These are not automatically discovered; unselected negative
+or sensitivity results may remain essential evidence.
 
 The JSON includes `protected_run_ids`, `protected_native_directories`, and an
 explicit `candidate_native_directories` allowlist. A populated legacy result

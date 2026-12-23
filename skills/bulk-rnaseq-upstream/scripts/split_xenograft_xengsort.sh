@@ -168,14 +168,15 @@ for r1 in "${R1_FILES[@]}"; do
 done
 
 if [[ "${RUN_FASTQC}" == "yes" ]]; then
-  fastqc "${RAW_FASTQ[@]}" -t "${THREADS}" -o "${OUTDIR}/fastqc_input"
+  fastqc --outdir "${OUTDIR}/fastqc_input" -t "${THREADS}" "${RAW_FASTQ[@]}"
 fi
 
 for r1 in "${R1_FILES[@]}"; do
   name=$(basename "${r1}")
   sample=${name%"${R1_SUFFIX}"}
   r2="${FASTQ_DIR}/${sample}${R2_SUFFIX}"
-  prefix="${OUTDIR}/species_split/${sample}"
+  staging=$(mktemp -d "${OUTDIR}/species_split/.classify.XXXXXX")
+  prefix="${staging}/${sample}"
 
   xengsort classify \
     --index "${XENGSORT_INDEX}" \
@@ -185,6 +186,27 @@ for r1 in "${R1_FILES[@]}"; do
     --mode "${XENGSORT_MODE}" \
     -T "${THREADS}" \
     > "${OUTDIR}/logs/${sample}.xengsort.log" 2>&1
+
+  # Xengsort 2.2.2 inserts a hyphen. Preserve the documented dot-separated
+  # filenames consumed by the paired alignment configuration.
+  sources=()
+  targets=()
+  for category in host graft both neither ambiguous; do
+    for mate in 1 2; do
+      suffix="${category}.${mate}.fq.gz"
+      src="${prefix}-${suffix}"
+      [[ -f "${src}" ]] || src="${prefix}.${suffix}"
+      [[ -f "${src}" ]] || { echo "Missing Xengsort output: ${src}" >&2; exit 1; }
+      dst="${OUTDIR}/species_split/${sample}.${suffix}"
+      if [[ -L "${dst}" || ( -e "${dst}" && "${ALLOW_OVERWRITE}" != yes ) ]]; then
+        echo "Cannot replace split FASTQ: ${dst}" >&2; exit 1
+      fi
+      sources+=( "${src}" )
+      targets+=( "${dst}" )
+    done
+  done
+  for i in "${!sources[@]}"; do mv "${sources[$i]}" "${targets[$i]}"; done
+  rmdir "${staging}"
 done
 
 count_pairs() {

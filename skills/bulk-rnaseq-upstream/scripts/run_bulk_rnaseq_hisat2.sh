@@ -27,11 +27,14 @@ Required model variable:
 
 Optional variables:
   TRIMMOMATIC_ADAPTERS
+  TRIMMOMATIC_MAX_HEAP   Optional JVM heap for a compatible launcher, e.g. 8g
   INDEX_BASENAME       Default: genome_hisat2_index
   R1_SUFFIX / R2_SUFFIX
   RUN_FASTQC=yes|no
   RUN_MULTIQC=yes|no
   ALLOW_OVERWRITE=yes|no
+  HANDOFF_SAMPLES      Enable a validated bulk-rnaseq-handoff/v1 bundle
+  HANDOFF_SPECIES / HANDOFF_FEATURE_ID_TYPE / HANDOFF_RUN_ID / HANDOFF_EXPERIMENTAL_UNIT
 
 Unsplit cross-species and host-pathogen FASTQ are intentionally rejected.
 EOF
@@ -59,6 +62,15 @@ for var in THREADS REFERENCE_DIR REFERENCE_ID ANNOTATION_ID FASTQ_DIR OUTDIR HIS
 done
 
 TRIMMOMATIC_ADAPTERS="${TRIMMOMATIC_ADAPTERS:-}"
+TRIMMOMATIC_MAX_HEAP="${TRIMMOMATIC_MAX_HEAP:-}"
+trim_command=(trimmomatic)
+if [[ "${DO_TRIM}" == yes && -n "${TRIMMOMATIC_MAX_HEAP}" ]]; then
+  [[ "${TRIMMOMATIC_MAX_HEAP}" =~ ^[1-9][0-9]*[mMgG]$ ]] || {
+    echo "TRIMMOMATIC_MAX_HEAP must be a positive size such as 4096m or 8g" >&2
+    exit 1
+  }
+  trim_command+=( "-Xmx${TRIMMOMATIC_MAX_HEAP}" )
+fi
 INDEX_BASENAME="${INDEX_BASENAME:-genome_hisat2_index}"
 R1_SUFFIX="${R1_SUFFIX:-_R1.fastq.gz}"
 R2_SUFFIX="${R2_SUFFIX:-_R2.fastq.gz}"
@@ -218,6 +230,11 @@ if [[ "${MODEL_MODE}" == "same_species_mixture" ]]; then
   echo "WARN: same-species bulk cannot assign reads to constituent cell types" >&2
 fi
 
+handoff=no
+if [[ -n "${HANDOFF_SAMPLES:-}${HANDOFF_SPECIES:-}${HANDOFF_RUN_ID:-}${HANDOFF_FEATURE_ID_TYPE:-}${HANDOFF_EXPERIMENTAL_UNIT:-}" ]]; then
+  handoff=yes
+  python3 "${SCRIPT_DIR}/build_bulk_handoff.py" check -- "${SAMPLES[@]}"
+fi
 echo "Preflight OK: ${#RAW_R1[@]} samples; model=${MODEL_MODE}; reference=${REFERENCE_ID}; annotation=${ANNOTATION_ID}"
 if [[ "${CHECK_ONLY}" == "yes" ]]; then
   exit 0
@@ -276,6 +293,7 @@ strandedness_source	${STRANDEDNESS_SOURCE}
 strandedness_evidence	${STRANDEDNESS_EVIDENCE}
 strandedness_evidence_sha256	$(python3 -c 'import hashlib,sys; print(hashlib.sha256(open(sys.argv[1], "rb").read()).hexdigest())' "${STRANDEDNESS_EVIDENCE}")
 do_trim	${DO_TRIM}
+trimmomatic_max_heap	${TRIMMOMATIC_MAX_HEAP:-launcher_default}
 config	${CONFIG}
 config_sha256	${config_sha256}
 run_date	$(date -u '+%Y-%m-%dT%H:%M:%SZ')
@@ -285,7 +303,7 @@ EOF
   printf 'tool\tversion\n'
   printf 'hisat2\t%s\n' "$(hisat2 --version 2>&1 | head -n 1)"
   printf 'samtools\t%s\n' "$(samtools --version 2>&1 | head -n 1)"
-  printf 'featureCounts\t%s\n' "$(featureCounts -v 2>&1 | head -n 1)"
+  printf 'featureCounts\t%s\n' "$(featureCounts -v 2>&1 | awk 'NF {print; exit}')"
   if [[ "${RUN_FASTQC}" == "yes" ]]; then
     printf 'fastqc\t%s\n' "$(fastqc --version 2>&1 | head -n 1)"
   fi
@@ -297,9 +315,13 @@ EOF
   fi
 } > "${OUTDIR}/provenance/tool_versions.tsv"
 
+if [[ "$handoff" == yes ]]; then
+  python3 "${SCRIPT_DIR}/build_bulk_handoff.py" start
+fi
+
 if [[ "${RUN_FASTQC}" == "yes" ]]; then
   echo "=== 1. FastQC on input FASTQ ==="
-  fastqc "${RAW_FASTQ[@]}" -t "${THREADS}" -o "${OUTDIR}/fastqc_raw"
+  fastqc --outdir "${OUTDIR}/fastqc_raw" -t "${THREADS}" "${RAW_FASTQ[@]}"
 fi
 
 if [[ "${DO_TRIM}" == "yes" ]]; then
@@ -310,7 +332,7 @@ if [[ "${DO_TRIM}" == "yes" ]]; then
     r1="${FASTQ_DIR}/${sample}${R1_SUFFIX}"
     r2="${FASTQ_DIR}/${sample}${R2_SUFFIX}"
 
-    trimmomatic PE -threads "${THREADS}" -phred33 \
+    "${trim_command[@]}" PE -threads "${THREADS}" -phred33 \
       "${r1}" "${r2}" \
       "${OUTDIR}/trimmed/${sample}_R1_paired.fastq.gz" "${OUTDIR}/trimmed/${sample}_R1_unpaired.fastq.gz" \
       "${OUTDIR}/trimmed/${sample}_R2_paired.fastq.gz" "${OUTDIR}/trimmed/${sample}_R2_unpaired.fastq.gz" \
@@ -323,7 +345,7 @@ if [[ "${DO_TRIM}" == "yes" ]]; then
   ALIGN_R1_SUFFIX="_R1_paired.fastq.gz"
   ALIGN_R2_SUFFIX="_R2_paired.fastq.gz"
   if [[ "${RUN_FASTQC}" == "yes" ]]; then
-    fastqc "${TRIMMED_FASTQ[@]}" -t "${THREADS}" -o "${OUTDIR}/fastqc_trimmed"
+    fastqc --outdir "${OUTDIR}/fastqc_trimmed" -t "${THREADS}" "${TRIMMED_FASTQ[@]}"
   fi
 else
   ALIGN_R1=( "${RAW_R1[@]}" )
@@ -351,6 +373,10 @@ for r1 in "${ALIGN_R1[@]}"; do
     --new-summary
     --summary-file "${OUTDIR}/hisat2/${sample}.hisat2.log"
   )
+  # HISAT2's Perl launcher can split paths even with correctly quoted argv.
+  if [[ "${INDEX}${r1}${r2}${OUTDIR}" =~ [^A-Za-z0-9_./+-] ]]; then
+    hisat_args=( python3 "${SCRIPT_DIR}/hisat2_paths.py" "${hisat_args[@]:1}" )
+  fi
 
   "${hisat_args[@]}" \
     | samtools view -b - \
@@ -391,6 +417,9 @@ fi
   exit 1
 }
 
+if [[ "$handoff" == yes ]]; then
+  python3 "${SCRIPT_DIR}/build_bulk_handoff.py" finish
+fi
 echo "Pipeline finished successfully."
 echo "Counts: ${OUTDIR}/counts/gene_counts.txt"
 echo "Manifest: ${OUTDIR}/provenance/run_manifest.tsv"

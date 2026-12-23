@@ -1,0 +1,36 @@
+{
+  "schema_version": "omics-stratified-plan/v1",
+  "notes": "Illustrative Entrez queries, not a claim of live verification. The cancer term is an unqualified keyword; replace queries with validated disease and assay filters for real reports.",
+  "queries": [
+    {
+      "id": "geo-human-cancer-keyword",
+      "resource_id": "geo",
+      "dimensions": {
+        "disease": "cancer (unqualified keyword)",
+        "species": "Homo sapiens",
+        "omics_type": "mixed GEO Series"
+      },
+      "statistics": {
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=gds&term=gse%5BETYP%5D%20AND%20%22Homo%20sapiens%22%5BOrganism%5D%20AND%20cancer&retmode=json&retmax=0",
+        "unit": "series",
+        "definition": "GEO Series matching the complete embedded query; the cancer term is an unqualified keyword, not a controlled disease facet.",
+        "parser": "json_path:esearchresult.count"
+      }
+    },
+    {
+      "id": "geo-mouse-cancer-keyword",
+      "resource_id": "geo",
+      "dimensions": {
+        "disease": "cancer (unqualified keyword)",
+        "species": "Mus musculus",
+        "omics_type": "mixed GEO Series"
+      },
+      "statistics": {
+        "url": "https://eutils.ncbi.nlm.nih.gov/entrez/eutils/esearch.fcgi?db=gds&term=gse%5BETYP%5D%20AND%20%22Mus%20musculus%22%5BOrganism%5D%20AND%20cancer&retmode=json&retmax=0",
+        "unit": "series",
+        "definition": "GEO Series matching the complete embedded query; the cancer term is an unqualified keyword, not a controlled disease facet.",
+        "parser": "json_path:esearchresult.count"
+      }
+    }
+  ]
+}

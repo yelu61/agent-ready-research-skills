@@ -1,5 +1,30 @@
 [
   {
+    "id": "xenograft-paired-general",
+    "prompt": "We have two vendor-provided species count matrices for a PDX treatment experiment and a cross-species ligand list. Compare responses.",
+    "expected": "Route xenograft, verify documented separation, stable IDs and one sample per animal. Use two matching locked General designs and run_xenograft.py. Require reviewed species compatibility, preserve missing results and report exploratory association only. Never treat read fractions as cell fractions."
+  },
+  {
+    "id": "locked-paired-change-general",
+    "prompt": "I have gene-level raw counts and a patient sheet with two arms, paired before and after. Test whether the changes differ, then export a verified local bundle. Our source working tree contains edits.",
+    "expected": "Start directly from counts after matching sample IDs, scale and independent patients. Declare complete pairs, fixed arms, condition-by-arm contrast weights and optional joint LRT. Use an explicit verified release with scoped evidence or a clean Git lock. Keep local delivery separate from adoption and scientific assessment."
+  },
+  {
+    "id": "locked-delivery-recovery",
+    "prompt": "The General export was interrupted. Can we resume without fitting the model again after I edited the samples table?",
+    "expected": "Recompute readiness and detect input drift. Do not deliver or overwrite. Only use --delivery-only with unchanged evidence, readiness and native inventory. A changed sample set needs a newly reviewed fit and run ID."
+  },
+  {
+    "id": "fastq-to-paired-general",
+    "prompt": "我有配对的双端 bulk FASTQ 和患者表，想用 General 比较治疗前后。请保留上游 QC 和计数证据。",
+    "expected": "Route FASTQ to bulk-rnaseq-upstream first. Verify the complete bulk-rnaseq-handoff/v1 bundle, inspect sample QC and patient blocks, then form the General raw-count DEG spec with inputs.handoff. Require the usual readiness checks before execution and audit the receipt and file inventory. FASTQ is never an expression scale."
+  },
+  {
+    "id": "changed-general-handoff",
+    "prompt": "I edited samples.tsv in the completed v1 upstream handoff to switch patient assignments. Can we resume the last General checkpoint?",
+    "expected": "Stop on checksum drift. Preserve the previous run, review the original sample map, regenerate a traceable corrected input and reassess the design and readiness for a new run. Never edit the manifest hashes to allow reuse."
+  },
+  {
     "id": "standalone-plot-style-only",
     "prompt": "In this standalone R plotting snippet, change theme_bw(base_size = 10) to base_size = 14. The plot uses an unchanged saved results table; I am only changing display typography.",
     "expected": "Make the requested display edit and perform relevant syntax or rendering checks if available. Do not discover backends, generate an analysis spec/lock, refit models or conduct a scientific audit solely because the plot contains bulk RNA-seq results. If exporting a newly delivered artifact, retain its actual source attribution without inventing a new analysis run."
@@ -88,5 +113,20 @@
     "id": "native-reference-registration",
     "prompt": "Register this completed General run. Its annotation_db is an installed OrgDb SQLite outside the project, and its GO_REFERENCE snapshot is inside the run's 0-Config folder and listed in run_inputs.csv.",
     "expected": "Verify external annotation bytes against native MD5 without copying the installed database or inventing a project-local artifact. Preserve native input-manifest provenance and reference notes. Register the frozen GO reference once with its true role; do not reject it merely because it is a run-local snapshot. Keep reference checks distinct from raw-input/output ownership and scientific readiness."
+  },
+  {
+    "id": "paired-pathway-null-and-scoring",
+    "prompt": "I have three paired patients, a design-aware Wald-statistic ranking, and sample-level expression. Can I use fgseaMultilevel and compare GSVA scores with limma? Must I have ten samples per group and 1000 permutations?",
+    "expected": "Distinguish preranked gene-set testing from sample-label permutation and small-sample upstream uncertainty. Preserve the pairing in downstream score models, inspect scoring input/version, and report multiplicity. Do not impose a universal sample count or fixed permutation count on adaptive fgseaMultilevel. Avoid converting pathway signatures into direct activity or cell fractions."
+  },
+  {
+    "id": "external-ranking-without-baseline-risk",
+    "prompt": "My frozen Cox gene score has external C-index 0.06 below training. Only coefficients and score preprocessing are available, with censored follow-up and no baseline survival. Can we assess validation and E/O?",
+    "expected": "Evaluate discrimination and precision with the frozen score, independent patients, appropriate censoring and case-mix review. Do not reject validation solely by a 0.05 drop. Explain that absolute risk at a horizon needs the missing baseline survival/prediction function and censoring-aware observed risk. Do not compute E/O from raw event proportions or fit a baseline on validation outcomes and label it unchanged external validation."
+  },
+  {
+    "id": "general-symbol-multicollection-contract",
+    "prompt": "Run General on Ensembl-count rows, show gene symbols everywhere, and perform every adjusted/nominal threshold comparison with ORA and GSEA for GO, Reactome, KEGG and Hallmark. I also want to adjust plots later in the notebook.",
+    "expected": "Declare the General shared-stage workflow in the spec, preserve Ensembl feature IDs for modelling, provide a separate symbol/Entrez annotation, and configure a frozen named ENRICHMENT_COLLECTIONS registry. Use one notebook/CLI engine and one native bundle, not project-local duplicate enrichment loops. Require complete threshold x comparison x collection x direction ORA status, comparison x collection GSEA status, explicit empty/not-applicable states, symbol-labelled outputs with feature IDs retained, completed finalization, and audit_native_run.py before registration. Later plot-only changes consume the saved native run or a supported derivative without refitting the model."
   }
 ]

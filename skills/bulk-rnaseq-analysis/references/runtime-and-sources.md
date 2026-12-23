@@ -6,7 +6,9 @@ Last source check: 2026-09-08. A documentation version is not a tested runtime.
 
 - Routing, preflight, capability records, backend locks and registration use
   Python 3.11+ standard library; no scientific packages or network are needed
-  to plan/audit supplied information. Backend lock verification also uses Git.
+  to plan/audit supplied information. Git locks require Git. Explicit local
+  [runtime releases](locked-execution.md) use the SHA-256 identity of the
+  allowlisted source files. They must be retained separately from the lock.
 - Numerical execution requires a separately obtained RNAseq-Templates or TCGA
   toolkit checkout plus its own R/package environment. The skill does not
   bundle either backend, R packages, controlled datasets or reference data.

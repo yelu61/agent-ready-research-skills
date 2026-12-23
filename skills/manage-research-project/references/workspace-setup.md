@@ -57,6 +57,13 @@ python scripts/scaffold_project.py /path/to/project \
 ```
 
 The command is a dry run by default. Review its plan, then rerun with `--apply`.
+For declared human, clinical, controlled-access or otherwise sensitive data,
+add `--data-governance` to both the scaffold and the later audit. The formal
+scaffold then includes `docs/DATA_GOVERNANCE.md` or its explicitly mapped
+location, and the required audit fails if that record is missing or not a
+regular file. The exploratory profile remains exactly four root files; use a
+formal profile when this separate governance record is required.
+
 Apply uses directory-relative, no-follow creation to prevent symlink path
 escape. On platforms without the required `dir_fd` and `O_NOFOLLOW` support,
 the helper safely refuses `--apply`; dry-run inspection remains available.

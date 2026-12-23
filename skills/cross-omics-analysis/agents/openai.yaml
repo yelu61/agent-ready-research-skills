@@ -1,0 +1,6 @@
+interface:
+  display_name: "Cross-omics Analysis"
+  short_description: "Compare bulk RNA and protein effects with sample safeguards"
+  default_prompt: "Use $cross-omics-analysis to check my RNA and protein outputs, assess pairing evidence and compare aligned effects."
+policy:
+  allow_implicit_invocation: true

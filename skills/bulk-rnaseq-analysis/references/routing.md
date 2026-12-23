@@ -4,6 +4,8 @@
 
 | Data or primary task | Backend | Reason |
 | --- | --- | --- |
+| Human graft in mouse host, CDX or PDX | [Xenograft](xenograft.md) | Xengsort and two handoffs, or two separated raw-count matrices. Two matched General runs with exploratory integration. |
+| Paired-end bulk FASTQ | Upstream-Pipelines via bulk-rnaseq-upstream | Separate preflight, quantification and [v1 handoff](bulk-handoff.md) |
 | Local raw-count matrix, standard groups | RNAseq-Templates | General DESeq2 workflow and shared plotting/enrichment helpers |
 | Local counts with complex contrasts or batch covariates | RNAseq-Templates | limma-voom or design-aware General workflow |
 | Local longitudinal/time-series matrix | RNAseq-Templates | TimeCourse template |
@@ -19,6 +21,16 @@
 | Local discovery followed by TCGA validation | Both | Signature or gene list is the explicit handoff |
 
 ## Routing priority
+
+For raw reads set `--source fastq` or `--source local --input-type fastq`.
+FASTQ is a routing input only. `qc,alignment,quantification,multiqc` stay
+upstream. `deg` or `general` adds a conditional General step, which requires a
+validated bundle and fresh raw-count preflight under the `deg` task. Other
+matrix tasks retain their own input and capability checks. Only General
+accepts `inputs.handoff` directly. The upstream discovery root is
+`UPSTREAM_PIPELINES_ROOT`. The router also checks Projects/Shared-Resources.
+Discovery does not install a skill or lock an analysis backend. Record any
+separate cohort analysis in its own spec.
 
 1. Prefer source-specific handling when the source is TCGA, TARGET, or GTEx.
 2. Prefer the TCGA toolkit when the requested analysis is cancer-cohort

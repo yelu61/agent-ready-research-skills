@@ -1,6 +1,6 @@
 ---
 name: scientific-reasoning
-description: Design biomedical research questions or audit evidence-to-claim reasoning; skip routine coding, plotting, file work and factual lookup. Use for 研究设计、机制推断、替代解释、因果证据、验证策略 and 结论边界. Scientific subject matter alone does not trigger a reasoning audit or expert panel.
+description: "Design biomedical research questions or audit evidence-to-claim reasoning; skip routine coding, plotting, file work and factual lookup. Use for 研究设计、机制推断、替代解释、因果证据、验证策略 and 结论边界. Scientific subject matter alone does not trigger a reasoning audit or expert panel. 边界：科研主题本身不触发；普通编码、绘图和事实查找不审计整项研究。"
 ---
 
 # Scientific Reasoning
@@ -66,6 +66,8 @@ Work in this order:
 9. **Decision rule** — define what evidence changes the next scientific or
    product action.
 
+10. **Epistemic status** — for each mechanism hypothesis, declare whether it is based on LLM training knowledge or verified literature, following [Epistemic limits](references/epistemic-limits.md). Flag any claim that requires real-time literature verification before it can enter a manuscript or clinical decision.
+
 Emit a versioned `ReasoningBrief` for work that will be handed to another
 skill, analyst, or software system. Read
 [Reasoning contract](references/reasoning-contract.md) for the P0 contract.
@@ -98,6 +100,9 @@ skill, analyst, or software system. Read
   [Expert perspective routing](references/perspective-routing.md).
 - When changing this skill, test against
   [Evaluation cases](references/evaluation-cases.md).
+- For multi-omics study design (genomics + transcriptomics + proteomics + epigenomics), cross-layer reasoning, and integration strategy, read [Multi-omics reasoning](references/multiomics-reasoning.md).
+- For the epistemic limits of LLM-based reasoning (knowledge cutoff, hallucination risk, evidence class reliability), read [Epistemic limits](references/epistemic-limits.md). Apply the declared epistemic status labels to all mechanism hypotheses in the ReasoningBrief.
+- For structured hypothesis generation (observation → gap → hypothesis → testable prediction), read [Hypothesis generation](references/hypothesis-generation.md) when operating in Frame mode.
 
 ## Use Expert Lenses Selectively
 
@@ -177,6 +182,8 @@ Do not use this skill as:
 - a substitute for workflow execution or data inspection;
 - an automatic literature review;
 - a causal guarantee from observational data;
+- a substitute for real-time literature retrieval; mechanism statements from this skill are based on training data and must be literature-verified before manuscript inclusion;
+- an authoritative source for specific quantitative claims (effect sizes, clinical trial results, guideline recommendations); always verify against primary sources;
 - a disease-specific expert persona;
 - a default expert panel or an imitation of a named researcher;
 - evidence based on reputation, authority, or majority vote;

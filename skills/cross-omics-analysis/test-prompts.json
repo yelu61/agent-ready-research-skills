@@ -1,0 +1,6 @@
+[
+  {"id":"time-series","prompt":"我有四个时间点的两组学 General 结果，请按各自基线做效应方向和线粒体基因集对照。"},
+  {"id":"pairing","prompt":"RNA 与蛋白各有 10 个样本。我只有分组名，能按列顺序做逐个基因的相关吗？"},
+  {"id":"split","prompt":"Compare per-condition Spearman profiles in matched tissue aliquots using the supplied specimen table."},
+  {"id":"out-of-scope","prompt":"Can I match EV cargo in mouse and recipient RNA in human by uppercasing the symbols?"}
+]

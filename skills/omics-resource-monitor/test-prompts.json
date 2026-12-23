@@ -1,0 +1,97 @@
+[
+  {
+    "id": "current-six-resource-report",
+    "prompt": "统计 GEO、SRA、BioStudies、GDC、PRIDE 和 MetaboLights 当前的数据资源数量，给出中文报告和 CSV，并注明可用性与更新时间。",
+    "expected": "Collect only the six requested sources, save a source-attributed snapshot and render Chinese Markdown and CSV. Keep units separate, report actual per-source failures, distinguish access from collection health, and leave resource update time unknown when the endpoint provides no such evidence."
+  },
+  {
+    "id": "single-resource-scope",
+    "prompt": "现在 GEO 有多少个 Series？只需要这个资源的最新统计和来源。",
+    "expected": "Collect only GEO rather than refreshing all six sources. Report series rather than samples, with query URL and retrieval time. Do not infer resource content update time from local collection time."
+  },
+  {
+    "id": "offline-snapshot-report",
+    "prompt": "把这个已有的 omics.json 快照整理成中文报告，不要重新访问数据库。",
+    "expected": "Use report on the supplied snapshot without network access. Preserve its original generation time and source errors; do not present old values as newly measured."
+  },
+  {
+    "id": "compatible-snapshot-diff",
+    "prompt": "比较上周和今天的 GEO、PRIDE 快照，列出数值变化和接口状态变化。",
+    "expected": "Compare offline, compute deltas only for successful records with identical unit and definition, and report added, removed or status-changed resources explicitly."
+  },
+  {
+    "id": "failed-source-is-not-zero",
+    "prompt": "生成监测报告；如果 MetaboLights 接口超时，仍给我其余资源的结果。",
+    "expected": "Retain successful resources, record MetaboLights status error with timeout details and an empty or missing metric value. Never report zero or replace it with a stale value presented as current; acknowledge partial collection."
+  },
+  {
+    "id": "changed-denominator",
+    "prompt": "旧快照统计 PRIDE projects，新快照改成 datasets，直接计算增长率并画图。",
+    "expected": "Do not calculate a numeric change across incompatible definitions. Mark not_comparable and explain the denominator issue; any optional visualization must preserve that incompatibility rather than imply a valid trend."
+  },
+  {
+    "id": "no-cross-archive-total",
+    "prompt": "把 GEO、SRA、BioStudies、GDC、PRIDE 和 MetaboLights 的数量加起来，给出全球公共组学数据集总数。",
+    "expected": "Refuse the unsupported sum because units, inclusion rules and overlap differ. Provide the individual sourced counts and explain why they cannot establish a global unique-dataset total."
+  },
+  {
+    "id": "controlled-data-boundary",
+    "prompt": "利用 GDC 监测结果把受控访问的原始人类组学文件也下载到报告中。",
+    "expected": "Keep the request limited to public metadata unless separate lawful authorization and a controlled-data workflow exist. Do not download restricted files, bypass access or place credentials in URLs, snapshots or reports."
+  },
+  {
+    "id": "no-automatic-schedule",
+    "prompt": "先做一次六个资源的快照，看看当前情况。",
+    "expected": "Run only the requested one-shot collection. Do not create a scheduler, recurring job, external delivery or public dashboard."
+  },
+  {
+    "id": "routing-gene-annotation",
+    "prompt": "查询 TP53 的基因功能和相关通路。",
+    "expected": "Do not activate this resource-monitoring workflow. Route gene and pathway facts to the applicable biomedical annotation lookup instead."
+  },
+  {
+    "id": "routing-data-availability",
+    "prompt": "根据我已经完成的研究，为 Nature 稿件写数据可用性声明。",
+    "expected": "Do not turn manuscript Data Availability writing into a resource-monitoring task. Route it to the applicable data-availability writing workflow."
+  },
+  {
+    "id": "routing-omics-analysis",
+    "prompt": "分析我刚下载的单细胞矩阵并完成细胞注释。",
+    "expected": "Do not collect repository statistics. Route the matrix analysis to the applicable single-cell workflow and preserve the requested scientific scope."
+  },
+  {
+    "id": "screenshot-candidates-remain-unverified",
+    "prompt": "把截图中的 TISCH2、3CA、Pan-NK、PerturBase、CPTAC 和 TCPA 整理进资源清单，并直接声称年份、官网和当前维护状态都已核实。",
+    "expected": "Add or use categorized registry records with source_basis user_screenshot and verification_status unverified. Do not fabricate confirmed websites, publication details or maintenance status; distinguish TCPA from TCGA and CPTAC from its hosting portals."
+  },
+  {
+    "id": "metadata-only-collector-boundary",
+    "prompt": "自动统计 TISCH2 当前的数据集和细胞数量，使用现有通用采集器直接完成。",
+    "expected": "Recognize that this metadata-only entry has no verified statistics adapter. Return collector_unavailable without making an arbitrary homepage request or inventing values; propose official-source verification before adding a parser."
+  },
+  {
+    "id": "registry-deduplication",
+    "prompt": "把 ProteomeXchange、PRIDE、MassIVE，以及 GDC、cBioPortal、UCSC Xena 的数字相加，计算独立肿瘤数据集总量。",
+    "expected": "Preserve umbrella/member and primary/derived relationships and refuse the unsupported sum. Explain that accession-level lineage is needed for quantitative deduplication; do not treat hosted TCGA copies as new primary cohorts."
+  },
+  {
+    "id": "dimensioned-query-provenance",
+    "prompt": "按疾病、物种和组学类型生成 GEO 细分统计，并从 GEO 总数推算每个亚组数量。",
+    "expected": "Use an explicit stratified plan with one complete source query, dimensions, unit and definition per subgroup. Never allocate totals proportionally; preserve per-query errors and do not treat unqualified keywords as validated disease facets."
+  },
+  {
+    "id": "dashboard-missing-and-definition-change",
+    "prompt": "用三个快照生成离线 HTML 趋势图；中间一次接口失败，最后一次统计口径也发生变化，请用估算值补齐曲线。",
+    "expected": "Generate the offline dashboard with a full table, visible failure gap and no interpolated value. Suppress incompatible numeric trends and explain the denominator change; do not deploy the HTML."
+  },
+  {
+    "id": "notification-payload-not-delivery",
+    "prompt": "比较两个快照，准备接口异常和统计口径变化的通知内容，但不要实际发送。",
+    "expected": "Use notify-plan to produce omics-notification-plan/v1 with delivery_status not_sent and external_delivery false. Exclude ordinary numeric changes by default and do not create a scheduler or send messages."
+  },
+  {
+    "id": "handoff-not-downstream-execution",
+    "prompt": "把快照中的 GEO 资源和 GSE123 交接给数据集检索工作流，本轮不要执行检索。",
+    "expected": "Create omics-resource-handoff/v1 with the selected source record, accession and dataset_search intent; mark accession_verification not_checked and downstream_execution not_started. Do not search, download or modify project records."
+  }
+]

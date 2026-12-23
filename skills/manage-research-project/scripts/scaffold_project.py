@@ -105,11 +105,15 @@ def profile_spec(
     return list(dict.fromkeys(directories)), files
 
 
-def configured_profile_spec(profile, mode, mapping=None):
+def configured_profile_spec(profile, mode, mapping=None, *, data_governance=False):
     directories, files = profile_spec(profile, mode=mode)
     if profile == "exploratory":
         if mapping is not None:
             raise ContractError("Exploratory notes preserve existing paths without a formal project map; choose research when mapping formal document roles.")
+        if data_governance:
+            raise ContractError(
+                "Data governance requires a formal profile; the exploratory profile retains exactly four root files."
+            )
         return directories, files
     if mode == "retrofit" or mapping is not None:
         for name in ("README.md", "AGENTS.md", "CLAUDE.md"):
@@ -132,6 +136,8 @@ def configured_profile_spec(profile, mode, mapping=None):
         if profile == "manuscript":
             directories.extend(MANUSCRIPT_DIRS)
         directories = [mapped_path(name, mapping) if name.startswith('docs/') else name for name in directories]
+    if data_governance:
+        files[mapped_path("docs/DATA_GOVERNANCE.md", mapping)] = "docs/DATA_GOVERNANCE.md"
     return list(dict.fromkeys(directories)), files
 
 
@@ -189,8 +195,10 @@ def write_file_exclusive(parent_fd: int, name: str, content: str) -> bool:
     return True
 
 
-def plan_scaffold(target: Path, profile: str, mode: str, mapping=None) -> dict:
-    directories, files = configured_profile_spec(profile, mode, mapping)
+def plan_scaffold(target: Path, profile: str, mode: str, mapping=None, *, data_governance=False) -> dict:
+    directories, files = configured_profile_spec(
+        profile, mode, mapping, data_governance=data_governance
+    )
     conflicts: list[dict[str, str]] = []
 
     def accepted_equivalent(relative: str) -> str | None:
@@ -289,6 +297,11 @@ def main() -> int:
     parser.add_argument("--objective")
     parser.add_argument("--stage")
     parser.add_argument(
+        "--data-governance",
+        action="store_true",
+        help="Add the governance record required for declared human, clinical, controlled-access or sensitive data.",
+    )
+    parser.add_argument(
         "--apply", action="store_true", help="Apply the displayed non-overwriting plan."
     )
     parser.add_argument("--json", action="store_true")
@@ -335,7 +348,13 @@ def main() -> int:
 
     try:
         mapping = load_map(target, args.layout_map)
-        plan = plan_scaffold(target, args.profile, selected_mode, mapping)
+        plan = plan_scaffold(
+            target,
+            args.profile,
+            selected_mode,
+            mapping,
+            data_governance=args.data_governance,
+        )
     except (ContractError, OSError, ValueError) as exc:
         if args.json:
             print(json.dumps({"target": str(target), "apply": args.apply,
@@ -374,11 +393,17 @@ def main() -> int:
         "target": str(target),
         "mode": selected_mode,
         "profile": args.profile,
+        "data_governance": args.data_governance,
         "apply": args.apply,
         **plan,
     }
 
-    _, selected_files = configured_profile_spec(args.profile, selected_mode, mapping)
+    _, selected_files = configured_profile_spec(
+        args.profile,
+        selected_mode,
+        mapping,
+        data_governance=args.data_governance,
+    )
     rendered_files: dict[str, str] = {}
     for relative in plan["create_files"]:
         if selected_files[relative] == "@project-map":

@@ -10,8 +10,11 @@ and private project material are excluded.
 | Package | Source and dependency ledger |
 |---|---|
 | manage-research-project | [Runtime and sources](skills/manage-research-project/references/runtime-and-sources.md): FAIR, Workflow Run Crate principles, authored project/portfolio management modules, and the boundary of local contracts |
+| omics-resource-monitor | [Resource definitions](skills/omics-resource-monitor/references/resource-definitions.md), [tumor multi-omics registry](skills/omics-resource-monitor/references/tumor-multiomics-registry.md) and [extended workflows](skills/omics-resource-monitor/references/extended-workflows.md): six public metadata adapters, 85 explicitly unverified candidates, and offline dashboard/notification/handoff boundaries |
 | bulk-rnaseq-upstream | [Runtime and sources](skills/bulk-rnaseq-upstream/references/runtime-and-sources.md): official tool interfaces, reference builds, Xengsort evidence and executable-validation limits |
 | bulk-rnaseq-analysis | [Runtime and sources](skills/bulk-rnaseq-analysis/references/runtime-and-sources.md): official DESeq2/limma/formula documents, actual backend limits and revision-bound execution requirements |
+| proteomics-analysis | [Runtime and sources](skills/proteomics-analysis/references/runtime-and-sources.md) covers the authored adapter, General contract, limma models, enrichit and local provenance boundaries. |
+| cross-omics-analysis | [Runtime and sources](skills/cross-omics-analysis/references/runtime-and-sources.md) documents the authored local adapter, RNA native contract, protein handoff and matching limits. |
 | critical-paper-reading | [Methodology](skills/critical-paper-reading/references/methodology.md): causal inference, pseudoreplication, reporting and biomarker concepts |
 | scientific-reasoning | [Source map](skills/scientific-reasoning/references/source-map.md): causal identification, mechanism, replication, prediction and external validity |
 | scrna-analysis-core | [Source map](skills/scrna-analysis-core/references/source-map.md): living Single-cell Best Practices chapters and primary/official supporting evidence |

@@ -6,7 +6,16 @@ or an ethics approval.
 
 ## Minimum governance record
 
-Create `docs/DATA_GOVERNANCE.md` only when applicable and record:
+Create `docs/DATA_GOVERNANCE.md` only when applicable.
+
+For a formal scaffold, pass `--data-governance` to `scaffold_project.py` and to
+the subsequent `audit_project.py` call. With an explicit project map, the
+logical `docs/DATA_GOVERNANCE.md` role may resolve to the mapped existing file.
+A required audit reports a missing or non-regular governance record as an error.
+The four-file exploratory profile does not acquire this separate record; choose
+a formal profile when the governance requirement applies.
+
+Record at minimum:
 
 - data classification and access class;
 - IRB/ethics, consent, DUA or repository approval references and scope;

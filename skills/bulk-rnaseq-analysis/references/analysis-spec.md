@@ -6,6 +6,20 @@ performance or clinical utility.
 
 ## Independent modes and schema
 
+For a [v1 handoff](bulk-handoff.md) use the reserved key
+`"inputs": {"handoff": "upstream/handoff/manifest.json"}`. Preflight resolves
+paths from the spec, validates the bundle, verifies the unit and declared
+feature type, and binds all member hashes as `handoff_files` in readiness.
+Require the `bulk-rnaseq-handoff/v1` capability at the reviewed General
+revision. Recheck any older binding after changing the capability catalog.
+The availability of FASTQ routing does not add FASTQ to input_scale.
+
+See [locked execution](locked-execution.md) for complete external-count and
+handoff examples. The automatic General runner also binds `inputs.config`,
+`workflow.species`, named contrast directions, and for an interaction,
+`design.modifier`, per-comparison `weights` and the optional `interaction_lrt`.
+Include both the upstream receipt and lock to request upstream revision checks.
+
 The v1 field `claim_class` remains compatible, but its values are an explicit
 set, not an ordered ladder. `descriptive` describes patterns;
 `exploratory` and `confirmatory` describe inferential intent; `predictive`,
@@ -20,6 +34,25 @@ blocked even if `interaction` is absent or false. This is a conservative
 supported-formula check, not an R formula parser or rank/estimability test.
 Do not conceal an interaction inside derived variables or functions; inspect
 the actual backend config/model matrix before execution.
+
+For RNAseq-Templates General work, the optional `workflow` object binds the
+requested materialization contract:
+
+- `requested_modules`: native modules that must resolve successfully;
+- `comparison_names`, `threshold_names`, `enrichment_collections`: exact grid
+  labels expected in tables/status files;
+- `feature_id_type` and `display_label`: stable model key and presentation
+  policy;
+- `entry_interface="general-shared-stages"` and
+  `require_native_bundle=true`: require shared stage accounting and a finalized
+  native bundle.
+
+ORA requires both thresholds and collections; ORA/GSEA require collection
+names. Arrays must be unique. Preflight also derives required capability
+contracts such as stable-ID/symbol separation, multi-threshold coverage,
+frozen multi-collection enrichment and native stage accounting. These fields
+do not certify that an annotation or gene-set reference is biologically
+appropriate; inspect those inputs separately.
 
 `scripts/analysis_contract.py` is the shared input-scale authority for router
 and preflight. DESeq2/deg, limma-voom and time-course accept `raw-counts` only.
@@ -50,7 +83,8 @@ The shipped catalog states required behavior but contains no verified revision
 bindings. Discovery sentinels and a recent version label are insufficient.
 
 1. Obtain a backend checkout from a source the user can access, or materialize
-   an existing lock. Verify a clean full revision. Do not guess a canonical
+   an existing lock. Verify a clean full revision or explicitly freeze and
+   verify the exact v2 local runtime. Do not guess a canonical
    repository URL or silently commit a user's dirty backend.
 2. Reuse a review/bound catalog already covering the same source, revision and
    exact capability declarations. Otherwise create a scoped template:
@@ -110,11 +144,11 @@ python3 scripts/preflight.py verify \
 ```
 
 `execution_ready=true` requires compatible inputs and supported mode, a
-matching backend/source/full commit, a clean actual checkout, and covered
+matching backend and verified Git checkout or local release, and covered
 revision-specific evidence. Both notebook and CLI continue using their formal
 backend runners and existing result-registration contract.
 
-Readiness v2 hashes spec/input files, capability catalog, both bundled schemas,
+Readiness v2 hashes spec/input files, capability catalog, bundled schemas,
 the evaluator and helper code, lock bytes, actual checkout identity and review
 artifacts. `verify` reads the recorded paths, rechecks actual checkout state and
 re-evaluates the verdict. It does not rely on a caller-supplied revision string.

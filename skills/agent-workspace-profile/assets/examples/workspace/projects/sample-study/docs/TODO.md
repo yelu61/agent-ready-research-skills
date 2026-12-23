@@ -1,0 +1,1 @@
+- [ ] #T01 Confirm the primary comparison before any new run.

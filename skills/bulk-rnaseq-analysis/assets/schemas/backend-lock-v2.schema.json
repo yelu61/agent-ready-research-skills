@@ -1,0 +1,39 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "type": "object",
+  "additionalProperties": false,
+  "required": [
+    "schema_version",
+    "backend",
+    "source_url",
+    "revision",
+    "files"
+  ],
+  "properties": {
+    "schema_version": {
+      "const": "research-backend-lock/v2"
+    },
+    "backend": {
+      "enum": [
+        "rnaseq-templates",
+        "upstream-pipelines"
+      ]
+    },
+    "source_url": {
+      "type": "string",
+      "pattern": "^urn:sha256:[a-f0-9]{64}$"
+    },
+    "revision": {
+      "type": "string",
+      "pattern": "^sha256:[a-f0-9]{64}$"
+    },
+    "files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "string",
+        "pattern": "^[a-f0-9]{64}$"
+      }
+    }
+  }
+}

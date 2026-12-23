@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Discover and route between the RNAseq-Templates and TCGA backends."""
+"""Plan separate FASTQ processing and matrix/cohort analysis stages."""
 
 from __future__ import annotations
 
@@ -20,6 +20,13 @@ RNASEQ_SENTINELS = (
     "notebooks",
     "references/TEMPLATE_SELECTION.md",
 )
+UPSTREAM_SENTINELS = tuple(
+    f"bulk-rnaseq/hisat2-featurecounts/scripts/{script}"
+    for script in ("run_bulk_rnaseq_hisat2.sh", "build_bulk_handoff.py", "bulk_handoff.py",
+                   "hisat2_paths.py")
+)
+UPSTREAM_ANALYSES = {"fastqc", "multiqc", "alignment", "hisat2", "featurecounts",
+                     "quantification", "counts", "upstream"}
 TCGA_SENTINELS = (
     "tcga_toolkit/VERSION",
     "tcga_toolkit/scripts/run_task.R",
@@ -49,6 +56,7 @@ TCGA_ANALYSES = {
     "tmb",
 }
 GENERIC_ANALYSES = {
+    "qc",
     "deg",
     "deseq2",
     "enrichment",
@@ -92,8 +100,13 @@ def candidates(repo_name: str, env_name: str, start: Path) -> list[Path]:
         if parent.name == repo_name:
             values.append(parent)
         values.append(parent / repo_name)
+        if parent.name == "Projects":
+            values.append(parent / "Shared-Resources" / repo_name)
 
     home = Path.home()
+    for projects in (home / "Projects", home / "Library" / "Mobile Documents" /
+                     "com~apple~CloudDocs" / "Projects"):
+        values.append(projects / "Shared-Resources" / repo_name)
     values.extend(
         (
             home / "Projects" / repo_name,
@@ -144,6 +157,11 @@ def repository_version(root: str | None, backend: str) -> str | None:
 
 
 def discover(start: Path) -> dict[str, object]:
+    upstream = discover_one("Upstream-Pipelines", "UPSTREAM_PIPELINES_ROOT",
+                            UPSTREAM_SENTINELS, start)
+    upstream.update(execution_ready=False, skill="bulk-rnaseq-upstream",
+                    status="discovered-unverified" if upstream["found"] else "missing",
+                    next_step="Check paired-end eligibility, tools, reference and --check-only before execution.")
     rnaseq = discover_one(
         "RNAseq-Templates", "RNASEQ_TEMPLATES_ROOT", RNASEQ_SENTINELS, start
     )
@@ -156,7 +174,7 @@ def discover(start: Path) -> dict[str, object]:
         item["next_step"] = ("Verify a backend lock and capability binding before execution."
                              if item["found"] else
                              "Planning/audit remain available. Obtain an authorized backend checkout or existing lock; no canonical public URL is assumed.")
-    return {"rnaseq-templates": rnaseq, "tcga-toolkit": tcga}
+    return {"upstream-pipelines": upstream, "rnaseq-templates": rnaseq, "tcga-toolkit": tcga}
 
 
 def normalize_analyses(value: str) -> set[str]:
@@ -170,11 +188,66 @@ def normalize_analyses(value: str) -> set[str]:
 def route(source: str, input_type: str, analyses: set[str]) -> dict[str, object]:
     source = source.lower()
     input_type = input_type.lower()
+    tags = analyses & {"xenograft", "cdx", "pdx"}
+    if tags:
+        tasks = analyses - tags
+        reads = source == "fastq" or input_type == "fastq"
+        upstream_only = reads and bool(tasks) and tasks <= UPSTREAM_ANALYSES | {"qc"}
+        plan = route(source, input_type, tasks if upstream_only else (tasks - {"general"}) | {"deg"})
+        allowed = {"general", "qc", "deg", "deseq2", "enrichment", "ora", "gsea", "gsva", "report", "tme"}
+        if reads:
+            allowed |= UPSTREAM_ANALYSES
+        if (tasks - allowed or source in TCGA_SOURCES or
+                (not reads and input_type != "raw-counts")):
+            plan["blocks"].append("Use paired-end human/mouse FASTQ or two separated raw-count matrices and General tasks.")
+        plan.update(analyses=sorted(analyses), execution_ready=False,
+                    blocked=bool(plan["blocks"]), needs_clarification=bool(plan["blocks"]))
+        plan["xenograft"] = {
+            "roles": {"human": "graft", "mouse": "host"},
+            "split": "xengsort" if reads else "require-separated-counts",
+            "pair": "pair_xenograft.py" if reads else None,
+            "integration": None if upstream_only or plan["blocked"] else "run_xenograft.py",
+        }
+        if plan["blocked"]:
+            plan["next_route"] = None
+        elif plan.get("next_route"):
+            plan["next_route"]["analyses"].append("xenograft")
+        plan["reason"] = ("Confirm human graft and mouse host. Keep two components and one animal per specimen. "
+                          "Review both species separately before exploratory integration.")
+        return plan
     tcga_hits = sorted(analyses & TCGA_ANALYSES)
     generic_hits = sorted(analyses & GENERIC_ANALYSES)
     unknown_hits = sorted(analyses - TCGA_ANALYSES - GENERIC_ANALYSES)
     warnings: list[str] = []
     blocks: list[str] = []
+
+    if source == "fastq" or input_type == "fastq":
+        if source not in {"fastq", "local", "unknown", "geo", "external"} or input_type not in {"fastq", "unknown"}:
+            blocks.append("FASTQ conflicts with the declared source or matrix scale.")
+        # General's native handoff enters the DEG capability gate. Keep the
+        # original request visible while using the gate name in the next step.
+        requested = (analyses - {"general"}) | ({"deg"} if "general" in analyses else set())
+        unsupported = requested - UPSTREAM_ANALYSES - GENERIC_ANALYSES
+        if unsupported:
+            blocks.append("Separate or clarify unsupported FASTQ tasks: " + ", ".join(sorted(unsupported)))
+        downstream = sorted((requested & GENERIC_ANALYSES) - {"qc"})
+        backends = ["upstream-pipelines"]
+        if downstream and not blocks:
+            backends.append("rnaseq-templates")
+        return {
+            "source": source, "input_type": "fastq", "analyses": sorted(analyses),
+            "primary_backend": backends[0], "backends": backends,
+            "first_skill": "bulk-rnaseq-upstream", "execution_ready": False,
+            "handoff": "bulk-rnaseq-handoff/v1",
+            "next_route": ({"source": "local", "input_type": "raw-counts",
+                            "analyses": downstream, "skill": "bulk-rnaseq-analysis"}
+                           if downstream and not blocks else None),
+            "reason": "Paired-end bulk only. Run upstream preflight first. Verify the handoff and recheck matrix design before downstream execution.",
+            "blocked": bool(blocks), "blocks": blocks, "warnings": [],
+            "needs_clarification": bool(blocks),
+        }
+    if analyses & UPSTREAM_ANALYSES:
+        blocks.append("Upstream tasks require an explicit FASTQ source or input type.")
 
     if unknown_hits:
         warnings.append(
@@ -225,20 +298,23 @@ def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description=__doc__)
     commands = root.add_subparsers(dest="command", required=True)
 
-    discover_parser = commands.add_parser("discover", help="Find both repositories")
+    discover_parser = commands.add_parser("discover", help="Find pipeline and analysis repositories")
     discover_parser.add_argument("--start", type=Path, default=Path.cwd())
     discover_parser.add_argument("--json", action="store_true")
 
-    route_parser = commands.add_parser("route", help="Select one or both backends")
+    route_parser = commands.add_parser("route", help="Plan stages and backends")
     route_parser.add_argument(
         "--source",
         default="unknown",
-        choices=("local", "geo", "tcga", "target", "gtex", "external", "unknown"),
+        type=str.lower,
+        choices=("fastq", "local", "geo", "tcga", "target", "gtex", "external", "unknown"),
     )
     route_parser.add_argument(
         "--input-type",
         default="unknown",
+        type=str.lower,
         choices=(
+            "fastq",
             *INPUT_SCALES,
             "maf",
             "cnv",

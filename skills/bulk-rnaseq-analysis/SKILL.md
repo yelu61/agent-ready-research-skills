@@ -1,6 +1,6 @@
 ---
 name: bulk-rnaseq-analysis
-description: Plan, run or audit bulk RNA-seq and cancer-cohort workflows; skip isolated plotting, package syntax and generic statistical explanations. Use for bulk转录组流程、差异分析工作流、通路分析流程 and TCGA/TARGET/GTEx multi-omics work needing backend routing, input checks and provenance.
+description: "Plan, run or audit bulk RNA-seq and cancer-cohort workflows; skip isolated plotting, package syntax and generic statistical explanations. Use for bulk转录组流程、差异分析工作流、通路分析流程 and TCGA/TARGET/GTEx multi-omics work needing backend routing, input checks and provenance. 边界：孤立语法、图形美化不触发；设计审查由本技能核对差异分析设计与推断条件。"
 ---
 
 # Bulk RNA-seq Analysis
@@ -10,6 +10,21 @@ downstream analysis. Keep project-authored analysis logic in one
 `workflows/bulk-rnaseq/` source root and keep the selected backend external;
 perform discovery, routing, configuration, validation, execution, and result
 handoff here.
+
+For FASTQ-to-analysis requests, plan the first step with
+`python3 scripts/backend_router.py route --source fastq --input-type fastq --analyses deg --json`.
+Use `bulk-rnaseq-upstream` for eligible paired-end FASTQ. If unavailable,
+locate the separate Upstream-Pipelines workflow or request a completed
+[v1 handoff](references/bulk-handoff.md). Never pass FASTQ to a count model.
+Proceed through the matrix checks below only after inspecting that bundle.
+For upstream-only requests stop at the requested QC/count output.
+
+For human-in-mouse xenografts (CDX/PDX), use [paired species routing](references/xenograft.md)
+and `--analyses xenograft` as the standard option. Confirm the sequence sources
+and requested compartments. Prepare two independent General specs for one
+matched animal set. Use `scripts/run_xenograft.py` for two locked runs and
+exploratory integration, or reuse verified parents with `--integrate-only`.
+Never assume a single vendor matrix is already species separated.
 
 Choose the requested scope before starting the workflow. A focused explanation,
 code fix or display change uses only the relevant source and checks, without
@@ -31,7 +46,8 @@ Preserve existing pipeline/layout decisions unless the request changes them.
    python3 scripts/backend_router.py discover --json
    ```
 
-   Prefer `RNASEQ_TEMPLATES_ROOT` and `TCGA_TOOLKIT_ROOT` when set. Otherwise
+   Prefer `RNASEQ_TEMPLATES_ROOT`, `TCGA_TOOLKIT_ROOT` and
+   `UPSTREAM_PIPELINES_ROOT` when set. Otherwise
    use the discovered repositories. Do not assume a user-specific absolute
    path.
 
@@ -77,6 +93,14 @@ Preserve existing pipeline/layout decisions unless the request changes them.
    Execution readiness is checked after locking the backend in step 7.
    This is not scientific assessment or approval of observed results.
 
+   For a General run, populate the optional `workflow` block with every
+   requested module, comparison, threshold and enrichment collection, plus the
+   stable feature-ID type, display-label policy and entry interface. Treat this
+   as the handoff contract to the backend, not a prose wish list. Declaring an
+   enrichment collection means it must be covered by each requested ORA/GSEA
+   module; split the workflow or change the declaration when module coverage
+   intentionally differs.
+
 6. Inspect real column names, group sizes, identifiers, and repository state
    before writing configuration. Reuse existing templates and task runners.
    For General, use `RNAseq_General` for interactive work and the CLI for batch
@@ -95,8 +119,19 @@ Preserve existing pipeline/layout decisions unless the request changes them.
    legacy: preserve its established canonical source paths unless migration is
    separately requested.
 
-7. Lock the selected backend before execution. A v2 workflow records only its
-   cloneable source and full commit, never a local absolute path:
+   Keep the model key and display symbol separate. Configure
+   `FEATURE_ID_COL` as the unique stable row key and `FEATURE_SYMBOL_COL` for
+   labels/enrichment; if the count key is already a symbol, declare the same
+   column for both. Use `ENRICHMENT_COLLECTIONS` for frozen GO/Reactome/KEGG/
+   Hallmark-style collections rather than adding project-local ORA/GSEA loops.
+   General supports one explicit categorical interaction, simple effects,
+   differences of effects and an optional omnibus LRT on compatible revisions.
+   Inspect cell replication, subject blocks, full rank and contrast direction.
+   Never silently reduce an unsupported design to an additive comparison.
+
+7. Lock the selected backend before execution. Follow
+   [locked execution](references/locked-execution.md) for local SHA-256 releases
+   of General and Upstream-Pipelines, or use a clean Git source and full commit:
 
    ```bash
    python3 scripts/backend_lock.py create \
@@ -108,11 +143,11 @@ Preserve existing pipeline/layout decisions unless the request changes them.
    ```
 
    Use backend ID `tcga-toolkit` instead when routing to that backend.
-   Use `materialize` when the locked revision is not installed. It clones into
-   an external user cache and refuses a cache inside the project. Lock creation
-   refuses a dirty checkout, a non-cloneable/local-only origin, or overwrite.
+   Git materialization clones into an external cache. Git lock creation rejects
+   a dirty checkout or a local-only origin. Explicit `freeze` stores an allowlisted
+   local runtime with its own identity. Retain its exact files outside the project.
 
-   Reuse the capability binding for that exact source/commit, or create it
+   Reuse the capability binding for that exact source and revision, or create it
    once from existing verifiable backend review/test artifacts using
    `preflight.py prepare-review` and `bind-capabilities`, as documented in
    [analysis spec](references/analysis-spec.md). Do not mark a template or
@@ -138,6 +173,12 @@ Preserve existing pipeline/layout decisions unless the request changes them.
    from reviewed deliverables before execution. Never use `notebooks/` as an
    implicit output root and never overwrite an existing run directory; use a
    new run label.
+
+   For automated local General delivery use `scripts/run_general.py` after
+   execute preflight. For paired reads use `scripts/run_upstream.py` first,
+   review QC and bind the lock, receipt and handoff. External raw counts plus
+   metadata can start directly at General. Recheck the exported inventory
+   with `--verify-delivery`. Publication here is local and uncurated.
 
    Use one native bundle per actual execution, whether driven by notebook or
    CLI, under `analysis/runs/`. Reuse saved model/results for downstream changes
@@ -165,6 +206,18 @@ Preserve existing pipeline/layout decisions unless the request changes them.
 10. Execute the declared modules, comparisons and every threshold's dependent
     tasks. Check explicit completed, empty, not-applicable, disabled or failed
     states; a missing plot or an ORA failure is not a zero-result finding.
+    For an RNAseq-Templates General bundle, audit the declared native coverage
+    before registration:
+
+    ```bash
+    python3 scripts/audit_native_run.py --spec spec.json \
+      --run analysis/runs/bulk-rnaseq__<run_label>
+    ```
+
+    This requires completed finalization, requested stage records, complete
+    ORA/GSEA collection grids, and explicit `feature_id` plus `gene_symbol`
+    columns when symbol display was declared. It verifies materialization only,
+    not biological validity.
     Register the validated native bundle with `scripts/build_run_registration.py`
     (`--backend auto`, `rnaseq-templates` or `tcga-toolkit`). New runs are
     candidates; never select current results by timestamp or successful exit alone.
@@ -218,6 +271,10 @@ Preserve existing pipeline/layout decisions unless the request changes them.
   abundance-scale input must use TPM or raw counts plus gene lengths.
 - Match species, gene identifier type, genome annotation, and gene-set
   collection before enrichment or deconvolution.
+- Preserve stable feature IDs through count filtering and model fitting. Use
+  symbols only as an annotated display/enrichment field; report unmapped and
+  duplicate-symbol resolution rather than overwriting or silently collapsing
+  model rows before DESeq2.
 - Model batch, pairing, repeated measures, and time as design variables when
   supported; do not substitute post-hoc batch correction for an appropriate
   statistical design. Secondary tests (GSVA scores, single-gene plots) must
@@ -225,12 +282,22 @@ Preserve existing pipeline/layout decisions unless the request changes them.
   t-test is the wrong model, not a simpler one.
 - Inspect event coding, time units, missingness, and sample overlap before
   survival modelling.
+- Apply all gates in
+  [references/survival-analysis-gates.md](references/survival-analysis-gates.md)
+  before executing survival analysis. Time zero definition, endpoint validity,
+  competing risks assessment, model-complexity justification, and cutoff method must be declared
+  before execution. Optimal cutoff selection is exploratory only.
 - Predictive external validation needs actual model metadata and backend
   config plus hashed training/validation patient membership linked to the
   expression and clinical files. Three lock booleans do not establish this.
   Check the current external-model limitations in
   [analysis spec](references/analysis-spec.md); capability compatibility does
   not establish calibration, performance, causal mechanism or clinical utility.
+- For calibration and discrimination assessment, follow
+  [references/prediction-model-calibration.md](references/prediction-model-calibration.md).
+  For absolute-risk prediction, report outcome-appropriate calibration and
+  discrimination with uncertainty. If only a ranking score is available,
+  state which calibration quantities require the missing prediction function.
 - Report sample sizes and filtering losses. Flag underpowered comparisons and
   do not present exploratory thresholds as confirmatory findings.
 - Keep counts, normalized matrices, metadata, and feature annotations as
@@ -246,6 +313,11 @@ Preserve existing pipeline/layout decisions unless the request changes them.
   hosts time out; endpoints return 404/500). Prefer cached or offline paths —
   e.g. the RNAseq-Templates ortholog cache — and never report a network-failed
   step as complete.
+- Before selecting an enrichment method (ORA, GSEA, GSVA, ssGSEA), apply the
+  method requirements in
+  [references/enrichment-decision-tree.md](references/enrichment-decision-tree.md).
+  Input type, gene universe, and downstream use determine the correct method;
+  familiarity alone is not a selection criterion.
 - Invalidate cached intermediates when their inputs change. Recompute (do not
   reuse) a `deseq2_core_cache`, `tme_cache`, TPM matrix, or similar whenever the
   input table, sample set, filtering, gene universe, or a relevant parameter
@@ -256,9 +328,10 @@ Preserve existing pipeline/layout decisions unless the request changes them.
 
 ## Scope boundaries
 
-- This skill starts from expression matrices or prepared public-cohort data.
-  FASTQ QC, alignment, transcript quantification, and MultiQC are upstream and
-  are not implemented by these backends.
+- The downstream engines accept expression matrices or prepared cohort data.
+  Route paired bulk FASTQ to the independent upstream skill. Its v1 handoff
+  covers gene-level paired fragment counts for General. Transcript-level
+  quantification requires a separate workflow.
 - Single-cell clustering, integration, trajectory, and cell-level modelling
   are out of scope. A single-cell-derived gene signature may be validated
   against bulk cohorts through the TCGA toolkit.

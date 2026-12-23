@@ -1,0 +1,57 @@
+{
+  "schema_version": "personal-profile-index/v1",
+  "workspace_root": "profile",
+  "updated_at": "2026-11-26",
+  "step_order": [
+    "ask",
+    "frontier",
+    "local",
+    "deliver"
+  ],
+  "tools": [
+    {
+      "id": "primary-model",
+      "kind": "model",
+      "claims": [
+        "primary"
+      ],
+      "entitlement": "stated: time-window subscription; capacity per period UNKNOWN",
+      "render": "AGENTS.md",
+      "notes": "Receives authoring, decomposition and acceptance."
+    },
+    {
+      "id": "local-agent",
+      "kind": "model",
+      "claims": [
+        "support"
+      ],
+      "entitlement": "stated: metered per token",
+      "notes": "Bounded execution against real files."
+    }
+  ],
+  "projects": [
+    {
+      "id": "sample-study",
+      "path": "projects/sample-study",
+      "step": "frontier",
+      "tool": "primary-model",
+      "docs_root": "projects/sample-study/docs",
+      "notes": "Records owned by the project."
+    },
+    {
+      "id": "planned-study",
+      "path": "projects/planned-study",
+      "step": "ask",
+      "docs_root": "projects/planned-study/docs",
+      "notes": "Directory not created yet; declaration only."
+    }
+  ],
+  "accepted_exceptions": [
+    {
+      "code": "project-absent",
+      "project": "planned-study",
+      "reason": "Accepted until the study is approved; the index is a declaration.",
+      "review_by": "2027-01-31"
+    }
+  ]
+}

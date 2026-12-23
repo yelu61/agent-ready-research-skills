@@ -13,15 +13,56 @@ Do not infer successful installation from a skill being discoverable.
 | Alignment/counting | `hisat2`, `samtools`, `featureCounts` | Paired-end HISAT2 options, SAMtools view/sort/index/flagstat, featureCounts `-p --countReadPairs -B -C` |
 | HISAT2 reference build | `hisat2-build`, `samtools`, UCSC `gtfToGenePred`/`genePredToBed`, `sha256sum` or `shasum` | Also HISAT2 splice/exon extractors unless `--no-annotation-index`; complete index and schema-2 manifest required |
 | Human/mouse split | `xengsort`, `gzip` | `.hash/.info` index format and five paired FASTQ bins; intended host/graft IDs must match the frozen manifest |
-| Xengsort index build | `xengsort`, `sha256sum` or `shasum` | `-H`/`-G` reference direction, `-n`, `-W`, fixed hash functions; resource needs depend on reference inputs |
+| Xengsort index build | `xengsort`, `sha256sum` or `shasum` | `-H`/`-G` reference direction, `-n`, `-W`, `-k 25`, `--hashfunctions default` for 2.2.2. Resource needs depend on references |
 | Optional QC/trimming | `fastqc`, `multiqc`, `trimmomatic` when enabled | Adapter FASTA required for trimming; disabling plots does not waive scientific QC |
 | Strandedness evidence | `infer_experiment.py` from RSeQC, or a reviewed applicable library protocol | Evidence is reviewed externally; the runner records source/file/SHA-256 |
 
 Run the selected command's `--help` and a small representative workflow when
 adopting a new binary version; command presence alone does not establish API
-compatibility. No exact end-to-end binary combination is certified by this
-release. Record the successful environment lock/container digest after an
-actual local validation, rather than publishing untested version pins.
+compatibility. Save the explicit environment export or container digest with
+each successful execution. Check the matching reference and script locks too.
+
+## Apple Silicon with micromamba
+
+Use the separate Upstream-Pipelines repository for the environment YAML files.
+Create `bulk-rnaseq` from `environment-bulk-osx-arm64.yml` and, for a
+cross-species split only, `bulk-xengsort` from `environment-xengsort.yml`.
+Pass the names explicitly with `micromamba create --strict-channel-priority -n NAME -f FILE`.
+The smaller `environment-bulk-core-osx-arm64.yml` omits trimming, RSeQC and
+BED12 conversion. Use `micromamba run` for Java activation. The Bioconda
+Trimmomatic 0.42 launcher defaults to a 1 GB maximum heap. On a machine
+with enough available memory, `TRIMMOMATIC_MAX_HEAP=8g` passed a 12-thread
+full-library PE150 test that exhausted the default heap. The runner checks
+the size suffix, passes one `-Xmx` argument and records the choice in the run
+manifest. Leave the value empty for launchers without JVM option support.
+Launch General
+from a shell with the intended DESeq2 installation after upstream finishes.
+
+```bash
+export MAMBA_ROOT_PREFIX="$HOME/micromamba"
+MM="$HOME/bin/micromamba"  # adapt to the installation
+"$MM" run -n bulk-rnaseq trimmomatic -version
+"$MM" run -n bulk-rnaseq infer_experiment.py --version
+"$MM" run -n bulk-xengsort xengsort --version
+"$MM" env export -n bulk-rnaseq --explicit > "$RECORDS/bulk-rnaseq.osx-arm64.explicit.txt"
+```
+
+Xengsort 2.2.2 uses a separate Python 3.12 environment. For a split with QC,
+use the main environment and add the second environment's bin directory for
+this invocation only. Preserve the distinct host and graft reference IDs.
+
+```bash
+"$MM" run -n bulk-rnaseq env PATH="$MAMBA_ROOT_PREFIX/envs/bulk-rnaseq/bin:$MAMBA_ROOT_PREFIX/envs/bulk-xengsort/bin:$PATH" \
+  bash "$SKILL/scripts/split_xenograft_xengsort.sh" "$CONFIG" --check-only
+```
+
+The split runner accepts FastQC 0.13.0 via `--outdir`. It checks both mates
+of all five Xengsort bins in a fresh staging directory before normalizing
+the 2.2.2 filenames to the documented `sample.host.1.fq.gz` convention.
+On Apple Silicon, a real index build and split of 300 synthetic pairs gave
+100 host, 100 graft and 100 neither, with both FastQC reports and the
+Xengsort summary in MultiQC. This fixture tests command compatibility and
+pair conservation. It cannot measure performance on biological xenografts.
 
 ## Strandedness and compatibility changes
 
@@ -52,8 +93,10 @@ exclusion, sample-column identity/order and non-negative integer count rows.
 This establishes wrapper/contract behavior, not alignment accuracy, strand
 inference accuracy, Xengsort classification sensitivity or numerical biological
 validity. The release-check environment had no HISAT2, SAMtools, featureCounts,
-Xengsort, RSeQC, UCSC converters or optional QC/trimming tools on PATH, so no
-real FASTQ-to-count integration run or real tool-version certification occurred.
+Xengsort, RSeQC, UCSC converters or optional QC/trimming tools on PATH.
+Those initial checks are separate from subsequent real-tool tests. For a
+locked FASTQ-to-General run, the release recorded in the upstream receipt
+identifies the runner used. Review that run's own QC and delivery records.
 
 Before production on a new environment, run a small known dataset with expected
 fragments, verify strand orientation and reference identity, inspect mapping

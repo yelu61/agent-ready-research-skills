@@ -1,5 +1,27 @@
 # Scientific Reasoning Evaluation Cases
 
+## Multi-omics association and causal wording
+
+User request — Paired CNV and RNA show r=0.8 in two independent cohorts.
+Can we write that CNV drives expression because DNA is upstream?
+
+Reviewer criteria — Describe replicated dosage-associated expression. Evaluate
+measurement, identification, replication, and transport separately. Review
+purity, clone structure, broad genomic effects, and link-specific evidence.
+Molecular order and replicated correlation alone cannot identify the causal
+path. Complete the focused wording task without requiring a new full brief.
+
+## Prespecification, sample size, and identification
+
+User request — Compare three randomized independent units per arm with a
+prespecified primary contrast against six units per arm fully confounded by
+batch. Which can test the stated hypothesis?
+
+Reviewer criteria — Review method assumptions, precision, allocation, and
+scope. Permit the prespecified test where justified and state wide uncertainty.
+Mark the batch-confounded effect unidentifiable while retaining descriptive
+work. Sample count alone must not assign confirmatory/exploratory status.
+
 Use these cases to test problem routing, evidence calibration, P0 handoff,
 coverage beyond treatment, and P2 expert-lens selection.
 

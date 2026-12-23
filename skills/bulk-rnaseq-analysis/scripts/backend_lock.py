@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import argparse
+import hashlib
 import json
 import os
 import re
@@ -19,6 +20,8 @@ LOCK_SCHEMA = "research-backend-lock/v1"
 COMMIT_RE = re.compile(r"^[0-9a-f]{40}$")
 SCP_GIT_RE = re.compile(r"^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:.+$")
 BACKEND_SENTINELS = {
+    "upstream-pipelines": ("bulk-rnaseq/hisat2-featurecounts/scripts/run_bulk_rnaseq_hisat2.sh",
+                           "bulk-rnaseq/hisat2-featurecounts/scripts/build_bulk_handoff.py"),
     "rnaseq-templates": (
         "RNAseq_lib",
         "notebooks",
@@ -34,6 +37,104 @@ BACKEND_SENTINELS = {
 
 class BackendLockError(RuntimeError):
     pass
+
+
+# Local runtime releases are identified by their bytes, never by a Git HEAD.
+SNAPSHOT_SCHEMA = "research-backend-lock/v2"
+UP = "bulk-rnaseq/hisat2-featurecounts/scripts/"
+PROFILES = {
+    "rnaseq-templates": ("RNAseq_lib/*.R", "RNAseq_lib/resources/*", "templates/General/*.R",
+                         "reports/*.Rmd", "reports/*.qmd", "tools/locked_general.R",
+                         "tools/bulk_handoff.py", "tools/export_results.R", "environment/renv.lock"),
+    "upstream-pipelines": (UP+"*.sh", UP+"*.py", UP+"lib/*.sh", "environment-bulk.yml",
+                           "environment-bulk-core-osx-arm64.yml", "environment-bulk-osx-arm64.yml",
+                           "environment-xengsort.yml"),
+}
+REQUIRED = {
+    "rnaseq-templates": ("RNAseq_lib/general_workflow.R", "RNAseq_lib/design_utils.R",
+                         "templates/General/config.R", "templates/General/pipeline.R",
+                         "templates/General/run_analysis.R","tools/bulk_handoff.py",
+                         "tools/export_results.R", "tools/locked_general.R", "environment/renv.lock"),
+    "upstream-pipelines": tuple(UP+f for f in ("run_bulk_rnaseq_hisat2.sh", "lib/common.sh",
+                         "bulk_handoff.py", "build_bulk_handoff.py", "verify_reference_fingerprints.py",
+                         "hisat2_paths.py", "check_reference_layout.sh")),
+}
+
+
+def digest_file(path):
+    with path.open("rb") as handle:
+        return hashlib.file_digest(handle, "sha256").hexdigest()
+
+
+def snapshot_lock(backend, files):
+    if (not isinstance(backend,str) or backend not in PROFILES or not isinstance(files,dict)
+            or not set(REQUIRED[backend]).issubset(files)):
+        raise BackendLockError("Incomplete local runtime profile")
+    for name,digest in files.items():
+        if (not isinstance(name,str) or any(not p or p.startswith(".") for p in name.split("/"))
+                or "\\" in name or not any(Path(name).match(pattern) and len(Path(name).parts) == len(Path(pattern).parts)
+                                              for pattern in PROFILES[backend])
+                or not isinstance(digest,str) or not re.fullmatch("[a-f0-9]{64}",digest)):
+            raise BackendLockError("Invalid runtime member or fingerprint")
+    payload = {"schema_version": SNAPSHOT_SCHEMA, "backend": backend, "files": files}
+    key = hashlib.sha256(json.dumps(payload,sort_keys=True,separators=(",",":")).encode()).hexdigest()
+    return {**payload, "revision": "sha256:" + key, "source_url": "urn:sha256:" + key}
+
+
+def verify_snapshot(lock, root):
+    if lock != snapshot_lock(lock["backend"],lock["files"]):
+        raise BackendLockError("Invalid runtime lock")
+    if root.is_symlink() or not root.is_dir():
+        raise BackendLockError("Expected an external release directory")
+    actual = {}
+    for path in root.rglob("*"):
+        if path.is_symlink() or not (path.is_file() or path.is_dir()):
+            raise BackendLockError("Release contains a link or special file")
+        if path.is_file():
+            actual[path.relative_to(root).as_posix()] = digest_file(path)
+    if actual != lock["files"]:
+        raise BackendLockError("Runtime release drift: changed, missing or additional files")
+    return {"status":"verified","backend":lock["backend"],"revision":lock["revision"],"root":str(root.resolve())}
+
+
+def freeze(backend, root, cache):
+    """Publish an allowlisted runtime in an external content-addressed directory."""
+    root, cache = root.resolve(strict=True), cache.resolve()
+    if cache.is_relative_to(root) or backend not in PROFILES:
+        raise BackendLockError("Select a supported backend and an external cache")
+    files = {}
+    for pattern in PROFILES[backend]:
+        for file in root.glob(pattern):
+            if file.name.startswith("."):
+                continue
+            if file.resolve() != file or not file.is_file():
+                raise BackendLockError("Source must be a regular file without linked components")
+            files[file.relative_to(root).as_posix()] = digest_file(file)
+    lock = snapshot_lock(backend,files)
+    destination = cache / backend / lock["revision"].split(":")[1]
+    if destination.parent.is_symlink():
+        raise BackendLockError("Linked release parent is not allowed")
+    destination.parent.mkdir(parents=True,exist_ok=True)
+    if not destination.exists():
+        with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
+            stage = Path(tmp) / "runtime"
+            for name in files:
+                target = stage / name
+                target.parent.mkdir(parents=True,exist_ok=True)
+                shutil.copyfile(root / name,target)
+            verify_snapshot(lock,stage)
+            stage.rename(destination)
+    verify_snapshot(lock,destination)
+    return lock,destination
+
+
+def unique_fields(pairs):
+    obj = {}
+    for key,value in pairs:
+        if key in obj:
+            raise BackendLockError("Duplicate lock field")
+        obj[key]=value
+    return obj
 
 
 def run_git(root: Path | None, *args: str) -> str:
@@ -81,7 +182,7 @@ def build_lock(backend: str, root: Path) -> dict[str, object]:
     revision = run_git(checkout, "rev-parse", "HEAD").lower()
     if not COMMIT_RE.fullmatch(revision):
         raise BackendLockError("Backend HEAD is not a full Git commit hash.")
-    dirty = run_git(checkout, "status", "--porcelain")
+    dirty = run_git(checkout, "status", "--porcelain", "--untracked-files=all")
     if dirty:
         raise BackendLockError(
             "Backend checkout is dirty; commit or remove local changes before locking."
@@ -100,6 +201,10 @@ def build_lock(backend: str, root: Path) -> dict[str, object]:
 def validate_lock(document: object) -> dict[str, str]:
     if not isinstance(document, dict):
         raise BackendLockError("Backend lock root must be a JSON object.")
+    if document.get("schema_version") == SNAPSHOT_SCHEMA:
+        if document != snapshot_lock(document.get("backend"),document.get("files")):
+            raise BackendLockError("Local release identity mismatch")
+        return document
     expected = {"schema_version", "backend", "source_url", "revision"}
     if set(document) != expected:
         raise BackendLockError(
@@ -129,7 +234,7 @@ def read_lock(path: Path) -> dict[str, str]:
     if path.is_symlink() or not path.is_file():
         raise BackendLockError(f"Backend lock must be a regular file: {path}")
     try:
-        document = json.loads(path.read_text(encoding="utf-8"))
+        document = json.loads(path.read_text(encoding="utf-8"),object_pairs_hook=unique_fields)
     except (OSError, UnicodeError, json.JSONDecodeError) as exc:
         raise BackendLockError(f"Cannot read backend lock: {exc}") from exc
     return validate_lock(document)
@@ -148,13 +253,15 @@ def write_lock(path: Path, document: dict[str, object]) -> None:
 def verify_checkout(
     lock: dict[str, str], root: Path, *, verify_source: bool = True
 ) -> dict[str, str]:
+    if lock.get("schema_version") == SNAPSHOT_SCHEMA:
+        return verify_snapshot(lock,root)
     checkout = validate_backend_root(root, lock["backend"])
     revision = run_git(checkout, "rev-parse", "HEAD").lower()
     if revision != lock["revision"]:
         raise BackendLockError(
             f"Backend revision drift: expected {lock['revision']}, found {revision}."
         )
-    dirty = run_git(checkout, "status", "--porcelain")
+    dirty = run_git(checkout, "status", "--porcelain", "--untracked-files=all")
     if dirty:
         raise BackendLockError("Backend checkout has uncommitted or untracked changes.")
     source_url = run_git(checkout, "config", "--get", "remote.origin.url")
@@ -212,6 +319,9 @@ def materialize_lock(
     *,
     clone_source: str | None = None,
 ) -> dict[str, str]:
+    if lock.get("schema_version") == SNAPSHOT_SCHEMA:
+        destination = cache_root / lock["backend"] / lock["revision"].split(":")[1]
+        return {**verify_snapshot(lock,destination),"status":"reused"}
     destination = cache_root / lock["backend"] / lock["revision"]
     if destination.exists():
         report = verify_checkout(
@@ -258,6 +368,13 @@ def parser() -> argparse.ArgumentParser:
     root = argparse.ArgumentParser(description=__doc__)
     commands = root.add_subparsers(dest="command", required=True)
 
+    snapshot = commands.add_parser("freeze",help="Create an explicit, content-addressed local release")
+    snapshot.add_argument("--backend",choices=sorted(PROFILES),required=True)
+    snapshot.add_argument("--root",type=Path,required=True)
+    snapshot.add_argument("--cache-root",type=Path)
+    snapshot.add_argument("--output",type=Path,required=True)
+    snapshot.add_argument("--json",action="store_true")
+
     create = commands.add_parser("create", help="Create a non-overwriting backend lock")
     create.add_argument("--backend", choices=sorted(BACKEND_SENTINELS), required=True)
     create.add_argument("--root", type=Path, required=True)
@@ -285,6 +402,13 @@ def parser() -> argparse.ArgumentParser:
 def main() -> int:
     args = parser().parse_args()
     try:
+        if args.command == "freeze":
+            cache = ensure_external_cache(args.output,args.cache_root or default_cache_root())
+            lock, release = freeze(args.backend,args.root,cache)
+            write_lock(args.output,lock)
+            emit({"status":"frozen","root":str(release),"revision":lock["revision"],
+                  "members":len(lock["files"]),"path":str(args.output)},args.json)
+            return 0
         if args.command == "create":
             lock = build_lock(args.backend, args.root)
             write_lock(args.output, lock)

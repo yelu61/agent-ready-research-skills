@@ -6,7 +6,7 @@
   "required": ["schema_version", "backend", "source_url", "revision"],
   "properties": {
     "schema_version": {"const": "research-backend-lock/v1"},
-    "backend": {"enum": ["rnaseq-templates", "tcga-toolkit"]},
+    "backend": {"enum": ["rnaseq-templates", "tcga-toolkit", "upstream-pipelines"]},
     "source_url": {
       "type": "string",
       "pattern": "^(https|ssh|git)://|^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:"

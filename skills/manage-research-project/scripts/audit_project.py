@@ -51,6 +51,15 @@ V2_LEGACY_SOURCE_ROOTS = (
 )
 
 
+def formal_record_markers() -> set[str]:
+    """Return formal records, excluding files shared with exploratory projects."""
+    markers = {MAP_FILE, "docs/DATA_GOVERNANCE.md"}
+    for profile in ("minimal", "research", "manuscript"):
+        _, files = configured_profile_spec(profile, "init")
+        markers.update(files)
+    return markers - {"README.md", "AGENTS.md", "CLAUDE.md", ".gitignore"}
+
+
 def issue(level: str, code: str, path: str, message: str) -> dict[str, str]:
     return {"level": level, "code": code, "path": path, "message": message}
 
@@ -539,6 +548,11 @@ def main() -> int:
         default="auto",
     )
     parser.add_argument('--layout-map', type=Path, help='Read an explicit map without writing or migrating files.')
+    parser.add_argument(
+        "--data-governance",
+        action="store_true",
+        help="Require the mapped governance record for declared human, clinical, controlled-access or sensitive data.",
+    )
     parser.add_argument("--stale-days", type=int, default=30)
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--json", action="store_true")
@@ -548,18 +562,25 @@ def main() -> int:
 
     root = args.target.expanduser().resolve()
     if args.profile == 'auto':
-        formal = args.layout_map is not None or any(
-            (root / p).exists() or (root / p).is_symlink() for p in
-            (LAYOUT_MANIFEST, MAP_FILE, 'provenance/RUNS.tsv', 'docs/ANALYSIS_PLAN.md'))
+        # Any known formal control record takes precedence over a retained
+        # exploratory marker. A saved map is required to recognize custom paths.
+        formal = args.layout_map is not None or args.data_governance or any(
+            (root / p).exists() or (root / p).is_symlink()
+            for p in formal_record_markers()
+        )
         args.profile = 'research' if formal else ('exploratory' if is_exploratory(root) else 'research')
     if args.profile == 'exploratory':
         findings = audit_exploratory(args.target.expanduser(), args.stale_days)
         if args.layout_map is not None:
             findings.append(issue('error', 'exploratory-layout-map', MAP_FILE,
                                   'Use research to audit a formal project map; exploratory checks only the compact memory.'))
+        if args.data_governance:
+            findings.append(issue('error', 'exploratory-data-governance', 'docs/DATA_GOVERNANCE.md',
+                                  'Use a formal profile when a separate data-governance record is required.'))
         counts = {level: sum(x['level'] == level for x in findings) for level in ('error', 'warning', 'info')}
         report = {'schema_version': AUDIT_SCHEMA, 'audit_kind': 'exploratory-memory', 'target': str(root),
                   'profile': args.profile, 'layout_generation': 'preserved',
+                  'data_governance_required': args.data_governance,
                   'structure_status': structure_status(findings), 'source_integrity': 'not_assessed',
                   'scientific_readiness': 'not_assessed', 'counts': counts, 'findings': findings}
         print(json.dumps(report, ensure_ascii=False, indent=2) if args.json else
@@ -586,7 +607,12 @@ def main() -> int:
             structure_findings.append(issue('error', 'project-map-invalid', MAP_FILE, str(exc)))
         layout = load_project_layout(root, structure_findings) if mapping is None else None
         layout_generation = 'mapped' if mapping is not None else ("v2" if layout is not None else "legacy")
-        _, required_files = configured_profile_spec(args.profile, "init" if layout is not None else "retrofit", mapping)
+        _, required_files = configured_profile_spec(
+            args.profile,
+            "init" if layout is not None else "retrofit",
+            mapping,
+            data_governance=args.data_governance,
+        )
         if mapping is not None:
             structure_findings.extend(audit_map(root, mapping))
             if args.layout_map is not None and not (root / MAP_FILE).exists():
@@ -600,6 +626,24 @@ def main() -> int:
                     )
                     if path is not None:
                         break
+            governance_required = (
+                args.data_governance
+                and relative == mapped_path("docs/DATA_GOVERNANCE.md", mapping)
+            )
+            if (
+                governance_required
+                and path is None
+                and (root / relative).exists()
+                and not (root / relative).is_symlink()
+            ):
+                structure_findings.append(
+                    issue(
+                        "error",
+                        "invalid-data-governance",
+                        relative,
+                        "Required data-governance record must be a regular file.",
+                    )
+                )
             if (
                 path is None
                 and not (root / relative).exists()
@@ -607,10 +651,12 @@ def main() -> int:
             ):
                 structure_findings.append(
                     issue(
-                        "warning",
-                        "missing-file",
+                        "error" if governance_required else "warning",
+                        "missing-data-governance" if governance_required else "missing-file",
                         relative,
-                        "Recommended project file is missing; document an accepted equivalent or scaffold it.",
+                        "Required data-governance record is missing."
+                        if governance_required
+                        else "Recommended project file is missing; document an accepted equivalent or scaffold it.",
                     )
                 )
 
@@ -660,15 +706,26 @@ def main() -> int:
                         "No parseable Last updated date.",
                     )
                 )
-            elif (date.today() - updated).days > args.stale_days:
-                structure_findings.append(
-                    issue(
-                        "warning",
-                        "stale-document",
-                        relative,
-                        f"Last updated {(date.today() - updated).days} days ago.",
+            else:
+                age = (date.today() - updated).days
+                if age < 0:
+                    structure_findings.append(
+                        issue(
+                            "warning",
+                            "future-date",
+                            relative,
+                            "Last updated is in the future.",
+                        )
                     )
-                )
+                elif age > args.stale_days:
+                    structure_findings.append(
+                        issue(
+                            "warning",
+                            "stale-document",
+                            relative,
+                            f"Last updated {age} days ago.",
+                        )
+                    )
 
         status_path = document_paths["docs/PROJECT_STATUS.md"]
         handoff_path = document_paths["docs/SESSION_HANDOFF.md"]
@@ -826,6 +883,7 @@ def main() -> int:
         "audit_kind": "structure",
         "target": str(root),
         "profile": args.profile,
+        "data_governance_required": args.data_governance,
         "layout_generation": (
             layout_generation if root.is_dir() else "not_assessed"
         ),

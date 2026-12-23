@@ -10,7 +10,11 @@ python scripts/audit_project.py /path/to/project --json
 
 The default profile `auto` recognizes an explicit exploratory marker only when
 no formal project records take precedence; otherwise it audits `research`.
-Select `--profile manuscript` for manuscript-specific requirements. An explicit
+Select `--profile manuscript` for manuscript-specific requirements. When the
+project has declared human, clinical, controlled-access or otherwise sensitive
+data, also pass `--data-governance`; the mapped governance record then becomes
+a required audit input rather than an optional document. Future update dates
+are reported alongside stale dates. An explicit
 exploratory check is a narrow memory check, not a downgrade of a formal project.
 Use `--strict` when warnings should fail CI. The formal audit checks required files, stale status/handoff dates, unresolved
 TODOs, raw-data protection, old absolute paths in active source cells, and

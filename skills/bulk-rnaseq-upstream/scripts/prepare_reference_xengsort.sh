@@ -33,7 +33,10 @@ HOST_LABEL=""
 GRAFT_LABEL=""
 HOST_REFERENCE_ID=""
 GRAFT_REFERENCE_ID=""
-HASHFUNCTIONS="linear945:linear9123641:linear349341847"
+# Xengsort 2.2.2 requires an explicit k or mask. Its default includes the
+# subtable selector as well as the three within-table hash functions.
+KMER_SIZE=25
+HASHFUNCTIONS="default"
 
 while [[ $# -gt 0 ]]; do
   case "$1" in
@@ -116,6 +119,7 @@ xengsort index \
   -H "${HOST_FASTAS[@]}" \
   -G "${GRAFT_FASTAS[@]}" \
   -n "${NOBJECTS}" \
+  -k "${KMER_SIZE}" \
   -W "${THREADS}" \
   --hashfunctions "${HASHFUNCTIONS}"
 
@@ -142,6 +146,7 @@ xengsort index \
     printf 'graft_fasta_%s_sha256\t%s\n' "$(( i + 1 ))" "$(sha256_file "${GRAFT_FASTAS[${i}]}")"
   done
   printf 'nobjects\t%s\n' "${NOBJECTS}"
+  printf 'kmersize\t%s\n' "${KMER_SIZE}"
   printf 'threads\t%s\n' "${THREADS}"
   printf 'hashfunctions\t%s\n' "${HASHFUNCTIONS}"
   printf 'xengsort_version\t%s\n' "$(xengsort --version 2>&1 | head -n 1)"

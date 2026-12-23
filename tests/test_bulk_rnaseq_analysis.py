@@ -25,6 +25,48 @@ SPEC.loader.exec_module(ROUTER)
 
 
 class BulkRnaSeqRouterTests(unittest.TestCase):
+    def test_human_mouse_xenograft_is_a_two_component_option(self):
+        for tag in ("xenograft", "cdx", "pdx"):
+            plan = ROUTER.route("fastq", "fastq", {tag, "gsea"})
+            self.assertFalse(plan["blocked"])
+            self.assertEqual(plan["backends"], ["upstream-pipelines", "rnaseq-templates"])
+            self.assertEqual(plan["xenograft"]["roles"], {"human": "graft", "mouse": "host"})
+            self.assertEqual(plan["xenograft"]["split"], "xengsort")
+            self.assertIn("xenograft", plan["next_route"]["analyses"])
+            self.assertEqual(plan["xenograft"]["integration"], "run_xenograft.py")
+        plain = ROUTER.route("external", "raw-counts", {"xenograft"})
+        self.assertFalse(plain["blocked"])
+        self.assertEqual(plain["backends"], ["rnaseq-templates"])
+        self.assertEqual(plain["xenograft"]["split"], "require-separated-counts")
+        self.assertNotIn("xenograft", ROUTER.route("local","raw-counts",{"deg"}))
+        for source, scale in [("tcga","raw-counts"),("local","tpm"),("fastq","tpm")]:
+            self.assertTrue(ROUTER.route(source, scale, {"xenograft"})["blocked"])
+
+    def test_fastq_is_a_separate_stage_never_an_expression_scale(self):
+        plan = ROUTER.route("fastq", "fastq", {"deg", "gsea"})
+        self.assertEqual(plan["backends"], ["upstream-pipelines", "rnaseq-templates"])
+        self.assertEqual(plan["first_skill"], "bulk-rnaseq-upstream")
+        self.assertEqual(plan["handoff"], "bulk-rnaseq-handoff/v1")
+        self.assertFalse(plan["blocked"])
+        self.assertFalse(plan["execution_ready"])
+        self.assertEqual(plan["next_route"]["input_type"], "raw-counts")
+        self.assertEqual(plan["next_route"]["analyses"], ["deg", "gsea"])
+        self.assertEqual(ROUTER.route("local", "FASTQ", {"general", "multiqc"})["next_route"],
+                         {"source": "local", "input_type": "raw-counts", "analyses": ["deg"],
+                          "skill": "bulk-rnaseq-analysis"})
+        self.assertIsNone(ROUTER.route("fastq", "unknown", {"qc", "alignment"})["next_route"])
+        self.assertNotIn("fastq", ROUTER.INPUT_SCALES)
+        self.assertEqual(ROUTER.route("local", "fastq", {"multiqc"})["backends"],
+                         ["upstream-pipelines"])
+        self.assertEqual(ROUTER.route("fastq", "unknown", set())["backends"],
+                         ["upstream-pipelines"])
+        for source, scale, task in (("fastq", "tpm", "deg"), ("tcga", "fastq", "deg"),
+                                    ("local", "raw-counts", "alignment"),
+                                    ("fastq", "fastq", "single-cell"),
+                                    ("fastq", "fastq", "prognostic-model")):
+            with self.subTest(source=source, scale=scale, task=task):
+                self.assertTrue(ROUTER.route(source, scale, {task})["blocked"])
+
     def test_routes_local_counts_to_rnaseq_templates(self) -> None:
         result = ROUTER.route("local", "raw-counts", {"deg", "gsea"})
         self.assertEqual(result["backends"], ["rnaseq-templates"])
@@ -80,6 +122,11 @@ class BulkRnaSeqRouterTests(unittest.TestCase):
             root = Path(temporary)
             rnaseq = root / "RNAseq-Templates"
             tcga = root / "TCGA"
+            upstream = root / "custom upstream"
+            for relative in ROUTER.UPSTREAM_SENTINELS:
+                target = upstream / relative
+                target.parent.mkdir(parents=True, exist_ok=True)
+                target.write_text("placeholder\n", encoding="utf-8")
 
             for relative in ROUTER.RNASEQ_SENTINELS:
                 target = rnaseq / relative
@@ -104,6 +151,7 @@ class BulkRnaSeqRouterTests(unittest.TestCase):
             environment = {
                 "RNASEQ_TEMPLATES_ROOT": str(rnaseq),
                 "TCGA_TOOLKIT_ROOT": str(tcga),
+                "UPSTREAM_PIPELINES_ROOT": str(upstream),
             }
             with patch.dict(os.environ, environment, clear=False):
                 result = ROUTER.discover(root)
@@ -118,6 +166,9 @@ class BulkRnaSeqRouterTests(unittest.TestCase):
             self.assertEqual(result["tcga-toolkit"]["version"], "0.3.0")
             self.assertFalse(result["rnaseq-templates"]["execution_ready"])
             self.assertFalse(result["tcga-toolkit"]["execution_ready"])
+            self.assertEqual(Path(result["upstream-pipelines"]["root"]), upstream.resolve())
+            self.assertFalse(result["upstream-pipelines"]["execution_ready"])
+            self.assertEqual(result["upstream-pipelines"]["skill"], "bulk-rnaseq-upstream")
 
     def test_count_engine_scale_whitelist_covers_every_scale(self):
         for task in ("deg", "deseq2", "limma-voom", "time-course"):

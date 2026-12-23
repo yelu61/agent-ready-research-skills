@@ -1,0 +1,8 @@
+interface:
+  display_name: Omics Resource Monitor
+  short_description: Track omics resource statistics, access and snapshot changes
+  default_prompt: Use $omics-resource-monitor to collect, stratify, visualize or hand off
+    the requested omics-resource metadata with explicit sources, metric definitions,
+    failure gaps and non-executing delivery boundaries.
+policy:
+  allow_implicit_invocation: true

@@ -1,6 +1,6 @@
 ---
 name: scrna-analysis-core
-description: Plan, troubleshoot or review scRNA-seq workflow decisions and sample-level inference; skip isolated syntax, format conversion and plot styling. Use for 单细胞流程审查、分析设计、注释依据、批次整合判断、患者级统计 and interpretation of scientific results. A file type, package name or UMAP alone is not a trigger.
+description: "Plan, troubleshoot or review scRNA-seq workflow decisions and sample-level inference; skip isolated syntax, format conversion and plot styling. Use for 单细胞流程审查、分析设计、注释依据、批次整合判断、患者级统计、空间转录组、轨迹分析边界、批次整合决策 and interpretation of scientific results. A file type, package name or UMAP alone is not a trigger. 边界：仅AnnData文件、包名、UMAP样式不触发。"
 ---
 
 # scRNA Analysis Core
@@ -98,11 +98,14 @@ dependencies, tested versions, sampled-value scope and exit-code semantics.
   read [Review contract](references/review-contract.md).
 - For the external benchmark mapping and maintenance policy, read
   [Source map](references/source-map.md).
+- For spatial transcriptomics data (Visium, Xenium, MERFISH, Slide-seq) and their integration with scRNA-seq references, read [Spatial transcriptomics](references/spatial-transcriptomics.md).
+- For integration method selection, necessity assessment, and verification metrics, read [Integration decision](references/integration-decision.md).
+- For trajectory analysis and RNA velocity validity and claim limits, read [Trajectory and velocity limits](references/trajectory-and-velocity-limits.md). Read this before interpreting any pseudotime or velocity result.
 - When changing this skill, test against
   [Evaluation cases](references/evaluation-cases.md).
 
-Use `differential-analysis-review`, if available, when the main question is contrast design,
-covariates, pseudobulk, repeated measures, effect sizes, or FDR control.
+For contrast design, covariates, pseudobulk, repeated measures, effect sizes or FDR,
+use this package's statistical-inference reference and verify method-specific assumptions.
 Use `scientific-reasoning`, if available, when the main task is to define the biological
 question, evidence ladder, alternative explanations, validation, or allowable
 claim before selecting a workflow. Use a literature-search skill when external
@@ -161,6 +164,8 @@ Do not use this skill as:
 
 - a package API manual for an isolated syntax question;
 - a bulk RNA-seq workflow;
+- a spatial transcriptomics processing pipeline (Space Ranger, Baysor); see references/spatial-transcriptomics.md for downstream analysis decisions;
+- an authority on RNA velocity or trajectory directionality without supporting lineage or time-course data; always state the limitation;
 - a TCGA mutation or copy-number workflow;
 - a substitute for literature verification;
 - an automatic license to rerun or overwrite user data.

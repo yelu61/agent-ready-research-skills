@@ -1,6 +1,6 @@
 ---
 name: manage-research-project
-description: Plan research priorities, diagnose project blockers, assess milestones, and maintain workspaces or changed records. Use for 项目规划、卡点诊断、里程碑验收、跨项目优先级、项目初始化、状态更新、来源追踪、交接 and 归档. Skip isolated coding, plotting, factual lookup and unchanged records; select only the relevant management mode.
+description: "Plan research priorities, diagnose research-project blockers, assess milestones, and maintain research workspaces or changed project records. Use for 研究项目规划、科研卡点诊断、里程碑验收、跨研究项目优先级、研究工作区初始化、研究状态更新、来源追踪、研究交接 and 研究项目归档. Skip isolated coding, plotting, factual lookup, unchanged records, general software planning and ordinary file archiving; select only the relevant management mode. 边界：软件实施计划归 writing-plans；单函数修改不做项目治理。"
 ---
 
 # Manage Research Projects
@@ -20,12 +20,12 @@ display or explanatory task remains focused even when this skill is named.
 | `review` | Diagnose a project-level blocker or review progress | [Project decisions](references/project-decisions.md) | Evidence-backed diagnosis and smallest useful next action |
 | `plan` | Plan a stage or prepare an execution assignment | [Project decisions](references/project-decisions.md) | Bounded tasks, dependencies, deliverables and acceptance criteria |
 | `accept` | Decide whether a milestone can close | [Project decisions](references/project-decisions.md) | Criterion-by-criterion assessment, with unresolved evidence visible |
-| `portfolio` | Prioritize across named projects | [Portfolio review](references/portfolio-review.md) | Feasible priority recommendation and resource tradeoffs |
+| `portfolio` | Prioritize across named projects | [Portfolio review](references/portfolio-review.md), [Portfolio prioritization](references/portfolio-prioritization.md) | Feasible priority recommendation and resource tradeoffs |
 | `init` / `retrofit` | Initialize or organize a workspace | [Workspace setup](references/workspace-setup.md) | Proportionate structure and preserved paths |
 | `checkpoint` | State, decisions, artifact records or next action changed | [Checkpoint](references/checkpoint.md) | Only triggered records updated and checked |
 | `audit` | Inspect structure, provenance or record integrity | [Audit and handoff](references/audit-and-handoff.md) | Scoped audit findings and supported repairs |
 | `handoff` / `archive` | Prepare resumption or freeze a declared delivery | [Audit and handoff](references/audit-and-handoff.md) | Resumable handoff or verified snapshot |
-| `results` | Select current results, update free-form collections, freeze a release or plan cleanup | [Result lifecycle](references/result-lifecycle.md) | Explicit artifact selection, portable delivery and reference protection |
+| `results` | Control batch growth, select results, map manuscript materials, freeze a release or plan cleanup | [Output discipline](references/output-discipline.md), then [Result lifecycle](references/result-lifecycle.md) for helpers | Minimal new outputs, traceable delivery and reference protection |
 
 Choose from the requested outcome. A populated directory alone does not imply
 retrofit; a project-level blocker does not imply a code refactor. An ordinary
@@ -37,6 +37,20 @@ A restart handoff preserves current state; an execution assignment specifies
 work to be done. Do not turn either into an archive or run it as a new task
 unless the user requested that action. Mode names describe instructions, not
 new CLI flags or implemented service endpoints.
+
+## Prevent output proliferation during authorized work
+
+Before creating or replacing outputs, identify whether the change concerns
+analysis, rendering, manuscript text or records. Reuse verified upstream results;
+write only affected derivatives. Keep native evidence, the current selected
+view and milestone releases separate. A new run or chat does not require a new
+full-project copy, dated report, handoff file or release. Never overwrite
+registered artifacts to save space or select a version by modification time.
+
+For batch/version problems or manuscript delivery, read
+[Output discipline](references/output-discipline.md). Reuse existing paths and
+record owners; do not impose registries on a small edit or silently migrate
+legacy projects. Cleanup needs dependency review and applicable authorization.
 
 ## Establish scope from current evidence
 
@@ -103,7 +117,10 @@ proves biological validity, causality or clinical utility.
 - [Multimodal identity](references/multimodal-identity.md): when donor, specimen,
   section, library or cell relationships affect the requested task.
 - [Human data and access](references/human-data-and-access.md): when handling
-  human, clinical, restricted or otherwise sensitive material.
+  human, clinical, restricted or otherwise sensitive material. For applicable
+  formal projects, pass `--data-governance` to both scaffold and audit helpers.
+- [Agent execution tracking](references/agent-execution-tracking.md): when an AI agent executed analysis steps; record executor type, human review checkpoints, and non-determinism status.
+- [Wet lab tracking](references/wet-lab-tracking.md): when biological materials, experimental batches, or wet-lab milestones are part of the project.
 
 Keep domain analysis and scientific reasoning in available specialist tools
 when their distinct work is needed. Do not load every specialist, rerun an

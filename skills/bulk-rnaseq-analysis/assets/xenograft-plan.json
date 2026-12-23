@@ -1,0 +1,27 @@
+{
+  "schema": "bulk-xenograft/v1",
+  "human": {
+    "spec": "human.json",
+    "readiness": "human.readiness.json",
+    "run_id": "bulk-rnaseq__graft01"
+  },
+  "mouse": {
+    "spec": "mouse.json",
+    "readiness": "mouse.readiness.json",
+    "run_id": "bulk-rnaseq__host01"
+  },
+  "pair": "../../upstream/pair.json",
+  "assignment": "../../upstream/split/qc/species_assignment.tsv",
+  "orthologs": {
+    "file": "../../data/maps/orthologs.tsv",
+    "source": "REPLACE with the orthology resource and release"
+  },
+  "pathways": {
+    "file": "../../data/maps/pathways.tsv",
+    "source": "REPLACE with the curated pathway crosswalk and release"
+  },
+  "ligand_receptor": {
+    "file": "../../data/maps/ligand_receptor.tsv",
+    "source": "REPLACE with the cross-species evidence catalog and release"
+  }
+}

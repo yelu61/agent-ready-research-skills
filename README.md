@@ -13,11 +13,15 @@ client-specific installations.
 | Skill | Purpose | Status |
 |---|---|---|
 | [`manage-research-project`](skills/manage-research-project/) | Plan projects and portfolio priorities, diagnose blockers, assess milestones, and maintain scoped records, workspaces, provenance and handoffs | Core |
+| [`omics-resource-monitor`](skills/omics-resource-monitor/) | Collect dimensioned source-attributed statistics, organize 91 resource records, render offline dashboards and prepare non-executing notification or downstream handoffs | Experimental |
 | [`bulk-rnaseq-upstream`](skills/bulk-rnaseq-upstream/) | Validate shared references and run paired-end FASTQ through HISAT2, featureCounts, and optional human-mouse read classification | Core |
 | [`bulk-rnaseq-analysis`](skills/bulk-rnaseq-analysis/) | Route reproducible bulk RNA-seq work between the RNAseq-Templates and TCGA analysis backends | Core |
+| [`proteomics-analysis`](skills/proteomics-analysis/) | Check and analyze quantitative protein groups, compare conditions, attach optional localization or EV annotations, and audit cross-omics inputs | Core |
+| [`cross-omics-analysis`](skills/cross-omics-analysis/) | Align completed RNA and protein contrasts, audit symbol coverage and compare effects or documented split specimens | Core |
 | [`critical-paper-reading`](skills/critical-paper-reading/) | Map scientific claims to evidence, calibrate causal strength, audit validity, and design actionable follow-up work | Core |
 | [`scientific-reasoning`](skills/scientific-reasoning/) | Frame biomedical questions, estimands, alternative explanations, falsification and validation plans | Core |
 | [`scrna-analysis-core`](skills/scrna-analysis-core/) | Review single-cell workflows and inspect AnnData, count representations and sample-level design | Core |
+| [`agent-workspace-profile`](skills/agent-workspace-profile/) | Keep one global personal profile, tool routing contract and project index so many AI tools read the same files instead of duplicating them per project | Experimental |
 
 Each directory under `skills/` is independently installable. Runtime
 instructions, authored scripts, references, and assets remain inside that skill
@@ -78,6 +82,9 @@ and propose the next milestone with evidence-based acceptance criteria.
 Use $manage-research-project to prioritize these three projects within this
 week's confirmed capacity, using their supplied current summaries.
 
+Use $omics-resource-monitor to collect current GEO, SRA and PRIDE statistics,
+then produce a sourced Chinese report without combining incompatible units.
+
 Use $bulk-rnaseq-upstream to validate my paired-end FASTQ and shared reference
 bundle, then prepare a reproducible HISAT2-to-featureCounts upstream run.
 
@@ -100,9 +107,16 @@ for discovery and invocation behavior.
 
 ## Which skill should I use?
 
+For a paired-end FASTQ-to-General request, combine the two bulk skills through
+[bulk-rnaseq-handoff/v1](skills/bulk-rnaseq-analysis/references/bulk-handoff.md).
+The upstream runner can produce the verified bundle. The analysis router
+plans the next stage, and downstream preflight verifies its actual inputs.
+Both packages can still run independently.
+
 | Goal | Skill | Example request |
 |---|---|---|
 | Start, retrofit, audit, checkpoint, hand off, or archive a research project | `manage-research-project` | “Audit this project for reproducibility and create the missing project-memory records.” |
+| Collect or compare public omics-resource counts, access and freshness | `omics-resource-monitor` | “Compare the current GEO and PRIDE snapshots with last week and preserve source failures.” |
 | Review project progress, plan a stage, accept a milestone or compare portfolio priorities | `manage-research-project` | “Identify the critical delivery gap and give the smallest defensible next step.” |
 | Process paired-end bulk RNA-seq FASTQ into gene-level counts with a shared immutable reference | `bulk-rnaseq-upstream` | “Validate this FASTQ set and reference bundle, then prepare the upstream run.” |
 | Route a bulk RNA-seq request to local, GEO, or cancer-cohort analysis backends | `bulk-rnaseq-analysis` | “Analyze these raw counts and explain which backend and expression scale are appropriate.” |

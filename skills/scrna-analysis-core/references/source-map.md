@@ -55,6 +55,16 @@ This skill adds requirements not supplied by a tutorial chapter sequence:
 
 ## Maintenance Rule
 
+Targeted definition review on 2026-11-11 covered the new integration and velocity
+references. The historical dates above apply to the older benchmark ledger.
+Checked [iLISI](https://scib-metrics.readthedocs.io/en/latest/generated/scib_metrics.ilisi_knn.html),
+[cLISI](https://scib-metrics.readthedocs.io/en/stable/generated/scib_metrics.clisi_knn.html),
+[scib graph API](https://scib.readthedocs.io/en/v1.1.6/api/scib.metrics.ilisi_graph.html),
+[scVelo modes](https://scvelo.readthedocs.io/en/latest/scvelo.tl.velocity.html), and
+[Monocle 3 roots/graphs](https://cole-trapnell-lab.github.io/monocle3/docs/trajectories/).
+These sources support model/API definitions. Study-specific sensitivity choices
+remain reviewed decisions, with no universal UMI or branch-cell threshold.
+
 At least before a material release:
 
 1. check the source book changelog and affected chapters;
