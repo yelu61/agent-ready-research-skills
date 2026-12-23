@@ -9,6 +9,7 @@ skill-scoped semantic-version tags.
 
 - Align `bulk-rnaseq-analysis`, `proteomics-analysis`, `cross-omics-analysis`, `omics-resource-monitor`, and `manage-research-project` with the two-dimensional `S1–S4 × L1–L3` omics governance model, Gate 1–3 quality/Clean-ZIP checks, dual-mode Leading-Edge clustering, 4-quadrant/5-class pathway panoramas, Option B/C transparent dual-track manuscript figures, and optional `Omics-Resources` / `Omics-Delivery` integration contracts.
 - Add `skills/bulk-rnaseq-analysis/references/manuscript-figures-and-delivery.md`.
+- Add optional `scRNA-Templates` (`scrna-backend/v1`, `scrna-pseudobulk-handoff/v1`) and `Omics-Delivery` Gate 1–3 bridge guidance to `scrna-analysis-core`.
 - Add proteomics-analysis with an offline Proteomics-Templates adapter for protein-group matrices, design review, optional annotation, checked handoff and independent run audits.
 - Add cross-omics-analysis for RNA and protein General parent checks, direction-aware comparisons, optional explicit specimen matching and offline output verification.
 

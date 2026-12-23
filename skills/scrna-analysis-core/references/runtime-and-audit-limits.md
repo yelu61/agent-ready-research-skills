@@ -60,3 +60,16 @@ cannot load AnnData; standard-library safety/connectivity tests still run.
 The prose cases in evaluation-cases are evaluation designs, not completed
 independent model evaluations. Report model behavior only after recording an
 actual isolated run with inputs, outputs, model version and reviewer criteria.
+
+## Optional `scRNA-Templates` and `Omics-Delivery` Bridge
+
+- **`scRNA-Templates` (`scrna-backend/v1`)**: When present alongside this
+  skill, accepts `scrna-general/v1` configs pointing to raw-count `.h5ad`
+  inputs (or `scrna-upstream-handoff/v1` manifests from 10x Cell Ranger,
+  DNBelab C, or BD Rhapsody), dispatches to pluggable `scLucid` or `Scanpy`
+  engines, and aggregates donor × cell-type integer pseudobulk matrices into
+  `scrna-pseudobulk-handoff/v1` with SHA-256 verification.
+- **`Omics-Delivery` (`omics-delivery/v1`)**: Optional Gate 1–3 checks for
+  unbiased summaries, rendered PDF/PPTX visual QA, and Clean-ZIP hygiene before
+  external collaborator sharing. Absent optional backends never block a
+  standalone `scrna-analysis-core` review.

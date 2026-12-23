@@ -190,3 +190,13 @@ Separate observations, interpretations, and decisions. Label exploratory
 results explicitly. Do not make condition-level biological claims from
 cell-level replication alone, infer mechanism from expression association, or
 infer clinical benefit from a discovery cohort without appropriate validation.
+
+## Optional Execution & Handoff Bridge
+
+When a sibling `scRNA-Templates` backend (`scrna-backend/v1`) is available, it
+provides a uniform `discover / check / run / audit` shell over `scLucid` and
+`Scanpy`, enforces raw integer counts, and emits `scrna-pseudobulk-handoff/v1`
+for downstream `bulk-rnaseq-analysis` or `cross-omics-analysis`. Pair external
+deliverables with Gate 1–3 visual/Clean-ZIP checks when `Omics-Delivery` is
+present; neither repo is required for core reviews. See
+[Runtime and audit limits](references/runtime-and-audit-limits.md).
