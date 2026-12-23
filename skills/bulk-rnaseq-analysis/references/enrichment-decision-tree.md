@@ -69,3 +69,49 @@ numerical inputs for replication.
 - [GSEA and GSEAPreranked guide](https://docs.gsea-msigdb.org/GSEA/GSEA_User_Guide/)
 - [fgsea tutorial](https://bioconductor.org/packages/release/bioc/vignettes/fgsea/inst/doc/fgsea-tutorial.html)
 - [GSVA inputs and parameter objects](https://bioconductor.org/packages/release/bioc/vignettes/GSVA/inst/doc/GSVA.html)
+
+## Post-processing, de-redundancy, and panorama views
+
+Apply these rules after primary enrichment finishes and before selecting
+pathways for summary decks or manuscript figures:
+
+1. **KEGG a priori `Human Diseases` exclusion**: For main-figure views,
+   exclude KEGG BRITE Category 6 pathways a priori (`05xxx`, `0152x` drug
+   resistance, `04930–04936`, `04940`, `04950`). Retain the complete
+   unfiltered KEGG table in the supplementary/delivery bundle and state the
+   filter in Methods.
+
+2. **Deterministic Leading-Edge greedy clustering (dual mode)**:
+   Sort eligible terms by adjusted `P` ascending, then `|NES|` descending,
+   then stable ID ascending. Merge a candidate into the earliest representative
+   when `Jaccard >= 0.20` or `Overlap >= 0.50` (supporting both `"/"` and `";"`
+   leading-edge delimiters). Export both the representative table (with
+   deterministic `cluster_rank`, `cluster_size`, and covered collections) and
+   the full 1-to-1 membership table (with `jaccard_to_rep` and `overlap_to_rep`).
+   - **Single-contrast full-library mode**: Split `UP` and `DOWN` across
+     combined libraries (e.g., Hallmark + GO BP + Reactome). Plot automatic
+     `Top K` clusters separately from lower-ranked hypothesis-audit clusters,
+     labeling each audit row with its true global `#rank`. Never present a
+     low-ranked pathway as a top unbiased global driver.
+   - **Multi-contrast within-group mode**: Classify pathways into mutually
+     exclusive response classes first, then cluster within each class and
+     annotate representatives with `(n=k)`.
+
+3. **Unbiased panorama views before targeted mechanisms**:
+   - **Dual-arm 4-quadrant NES map**: When comparing two treatment arms against
+     a shared control, plot the full low-redundancy library (e.g., all 50
+     Hallmark sets) with symmetric axes, `x=0` / `y=0` / `y=x` guides, quadrant
+     count badges, mutually exclusive classes (`Shared Up`, `Shared Down`,
+     `Arm-A distinct`, `Arm-B distinct`, `Opposite`, `NS`), tiered visual
+     encoding (`both_sig` / `armA_only` / `armB_only` / `ns`), and direct
+     non-overlapping labels. Place redundant libraries (GO BP / Reactome) in
+     supplements or cluster them first.
+   - **Three-group intervention 5-class classification**: Assign pathways to
+     mutually exclusive classes (`Reversed Up->Down`, `Reversed Down->Up`,
+     `Amplified`, `Persistent`, `Treatment-specific`, or `NS`).
+
+4. **Statistical boundaries**:
+   - Distinguish pathway-level concordance (GSEA/GSVA) from strict gene-level
+     intersection (conjunction).
+   - A non-significant `Intervention vs Control` comparison (`NS`) does **not**
+     establish statistical equivalence.

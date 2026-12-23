@@ -296,3 +296,17 @@ Keep data and metadata separate. TCGA preparation retains responsibility for
 clinical linkage; RNAseq fitting rechecks matrix/design compatibility. Use the
 existing router/preflight with the actual scale (TPM-to-DESeq2 is rejected),
 and inspect patient repetition before treating columns as independent samples.
+
+## External sharing hygiene (Gate 3)
+
+Before sending any ZIP, PPTX, or manuscript bundle to collaborators, keep one
+canonical version (archive prior `v*` drafts outside the bundle) and verify:
+zero symlinks, zero `.DS_Store` / `__MACOSX` / `*.validation.json` /
+checkpoint junk, zero machine-local path leaks (home directories, cloud-sync
+prefixes, runtime caches), file permissions `>= 0644`, closed-loop
+`SHA256SUMS.txt`, and valid ZIP CRC. When an `Omics-Delivery` checkout is
+available, run its `python/audit_delivery_bundle.py --verify-sha256` CLI and
+`python/render_visual_qa.py` for rendered PDF/PPTX checks. When using pre-baked
+`omics-bundle-manifest/v1` enrichment bundles, record each `resource_id` and
+`sha256` in the run/methods provenance. See
+[manuscript figures and delivery](manuscript-figures-and-delivery.md).

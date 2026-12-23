@@ -77,6 +77,7 @@ Preserve existing pipeline/layout decisions unless the request changes them.
    - Mixed or ambiguous requests: [references/routing.md](references/routing.md)
    - Analysis spec and claim gating: [references/analysis-spec.md](references/analysis-spec.md)
    - Final delivery and provenance: [references/output-contract.md](references/output-contract.md)
+   - Manuscript figures, unbiased summaries, and Clean-ZIP delivery: [references/manuscript-figures-and-delivery.md](references/manuscript-figures-and-delivery.md)
 
 5. Audit capability compatibility, not just the route. The router selects a backend and
    blocks scale-incompatible requests (e.g. TPM→DESeq2, exit code 3). Before

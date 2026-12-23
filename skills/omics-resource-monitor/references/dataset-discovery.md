@@ -139,3 +139,18 @@ For every discovery record, state:
 - Whether "not found" means "does not exist" or "not indexed yet"
 - Controlled-access datasets that were identified but not screened (access required)
 - Known relevant datasets that could not be retrieved (institutional access, embargoes)
+
+## Local reference deduplication & update review
+
+When a local `Omics-Resources` registry is present, keep external monitoring
+offline-safe and non-destructive:
+
+1. **Cohort deduplication before downloading**: Check the local shared cohort
+   cache first (e.g., `check_updates.py check-cohort <accession_or_keyword>`)
+   so the same public cohort is never downloaded repeatedly into separate
+   project folders.
+2. **Candidate release review (never auto-overwrite)**: When tracking newer
+   releases of MSigDB, GENCODE, OrgDb, or UniProt, record a
+   `candidate_release.json` and run `check_updates.py diff-candidates` against
+   the active single-latest registry. Promote an upgrade only after staging,
+   smoke testing, and explicit user review.

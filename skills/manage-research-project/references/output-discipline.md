@@ -143,3 +143,22 @@ staging, rollback and releases also consume space: check available capacity
 when large outputs make copying material. Helpers do not deduplicate or enforce
 quotas. Report actual changes/checks and measured recovery when available; never
 promise space savings from a plan.
+
+## Unified external release checklist (Gate 1–3)
+
+Before delivering any research bundle externally (regardless of L1/L2/L3 weight):
+
+- **Gate 1 — Design & unbiased audit**: Verify scale, independent units,
+  pairing/covariates, unbiased full-library summaries before targeted focus,
+  and paired sensitivity checks.
+- **Gate 2 — Visual & narrative QA**: Keep `S1` diagnostic plots out of final
+  submissions; inspect rendered PDF/PPTX pages for zero overlaps, zero
+  clipping, and zero blank pages; ensure claims stay within tested evidence
+  and `NS` is not described as statistical equivalence.
+- **Gate 3 — Clean-ZIP hygiene**: Ship one canonical version (older `v*` drafts
+  archived outside the bundle), 0 symlinks, 0 OS/build junk (`.DS_Store`,
+  `__MACOSX`, `*.validation.json`, checkpoints), 0 machine-local path leaks,
+  file permissions `>= 0644`, closed-loop `SHA256SUMS.txt`, and valid ZIP CRC.
+  When a sibling `Omics-Delivery` checkout is available, invoke its
+  `python/audit_delivery_bundle.py --verify-sha256` and
+  `python/render_visual_qa.py` helpers.

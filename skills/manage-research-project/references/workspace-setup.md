@@ -185,3 +185,24 @@ records. Identity authenticity and scientific validity remain unassessed.
 
 Keep behavior in `AGENTS.md`/`CLAUDE.md`; keep science and task state out of
 those instruction files.
+
+## Two-dimensional omics governance (`S1–S4 × L1–L3`)
+
+For recurring omics projects, separate **analysis depth** from **documentation
+weight** so lightweight collaborations stay lean without dropping quality gates:
+
+| Depth stage | Goal | Minimum exit check |
+| --- | --- | --- |
+| **S1 Complete analysis** | Full declared scope, QC, sensitivity baseline, explicit status matrix | No silent failures or omitted contrasts |
+| **S2 Unbiased synthesis** | Full-library panorama, deterministic cross-library clustering audit, diagnosis brief | **Gate 1**: unbiased view before hypothesis focus |
+| **S3 Deep exploration** | Hypothesis-driven follow-up isolated under `analysis/deep_dive/` | Evidence tier stated per hypothesis |
+| **S4 Visualization & delivery** | Decoupled manuscript figures, handoff trio, deck, Clean-ZIP | **Gate 2 + Gate 3** PASS |
+
+Pair depth stages with governance weight:
+- **L1 (short-cycle collaboration)**: single-page `PROJECT_STATUS.md` with
+  `S1–S4` checkboxes, milestones `M1–Mn`, decisions `D1–Dn`, and open
+  collaborator alignment items.
+- **L2 (formal manuscript / multi-omics)**: formal `docs/`, `provenance/`, and
+  locked workflow revisions.
+- **L3 (long-horizon flagship)**: L2 plus `readiness-v1`, multimodal identity
+  checks, and portfolio tracking (optional cross-model independent review).
