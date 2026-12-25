@@ -19,7 +19,12 @@ exploratory check is a narrow memory check, not a downgrade of a formal project.
 Use `--strict` when warnings should fail CI. The formal audit checks required files, stale status/handoff dates, unresolved
 TODOs, raw-data protection, old absolute paths in active source cells, and
 manifest targets. When a source manifest exists, it also verifies its contract
-and current bytes.
+and current bytes. On formal projects, it also warns on lingering
+`analysis/_scratch/` files, `analysis/**/failed_*` directories, stacked
+parallel workflow trees (`supplement_v*`, `integration`, `appendix`,
+`reanalysis`, `v2..v9`), and `workflows/<workflow_id>/` active script sprawl
+(`> 6` scripts outside `config/`/`_legacy/`, configurable via
+`--max-workflow-scripts`).
 
 The audit output separates `structure_status`, `source_integrity` and
 `scientific_readiness`. `scientific_readiness` is always `not_assessed` here.
@@ -50,6 +55,13 @@ full checklist below, proportionate to the declared snapshot scope.
 
 For a phase freeze:
 
+0. **Run Closeout hygiene first**: clear `analysis/_scratch/`, any
+   `analysis/**/failed_*` directories, and OS junk (`.DS_Store`, `._*`, `~$*`);
+   prune superseded intermediate runs and heavy regenerable binaries after
+   verifying consolidated tables and reports; squash retired one-off historical
+   scripts into `workflows/<workflow_id>/_legacy/`; and run `audit_project.py`
+   (plus `Omics-Delivery/python/audit_project_hygiene.py` when present) before
+   sealing final checksums.
 1. Reconcile `PROJECT_STATUS.md`, `RESULTS_SUMMARY.md`, `DECISION_LOG.md`,
    `docs/PIPELINE.md`, `REPRODUCIBILITY.md` and manifests.
 2. Record executed versus merely planned analyses.

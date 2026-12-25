@@ -95,9 +95,12 @@ administrative completion need not wait for unrelated scientific validation.
 Where scientific validity is an acceptance criterion, inspect the scoped
 domain evidence and [scientific integrity rules](scientific-integrity.md).
 Validate a readiness declaration if it is used for a delivery/execution gate;
-the generic validator cannot itself establish its scientific truth. Propose
-only the corrections needed for unmet criteria, with a clear reassessment
-condition; no automatic full structural audit is needed for this mode.
+the generic validator cannot itself establish its scientific truth. Propose only the corrections needed for unmet criteria, with a clear
+reassessment condition; no automatic full structural audit is needed for this
+mode. For delivery-stage or submission milestones, also confirm Closeout
+hygiene: disposable `analysis/_scratch/` and `failed_*` directories cleared,
+superseded intermediate runs reconciled, retired one-off scripts squashed into
+`_legacy/`, and no unresolved script-sprawl or Clean-ZIP blockers.
 
 ## Record only authorized, supported changes
 

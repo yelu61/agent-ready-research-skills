@@ -147,6 +147,15 @@ FASTA index, metadata, and source checksums.
   samples that fall outside these ranges; do not silently include them.
   Thresholds may be adjusted per assay type (see
   [references/qc-thresholds.md](references/qc-thresholds.md)).
+- Keep project-authored upstream configs and launch wrappers in one
+  `workflows/bulk-rnaseq-upstream/` root (avoid stacking round-based script
+  directories), and isolate disposable pilot or trimming trials under
+  `analysis/_scratch/`.
+- After `bulk-rnaseq-handoff/v1` verification is accepted, clear
+  `analysis/_scratch/` and explicitly review regenerable large intermediates
+  (e.g., unsorted or temporary alignment files) before final archival—without
+  deleting raw FASTQ, verified BAMs, or handoff provenance without
+  authorization.
 
 ## Runtime and compatibility
 

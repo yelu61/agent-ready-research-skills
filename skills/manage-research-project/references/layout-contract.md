@@ -33,11 +33,15 @@ under:
     ├── config/
     ├── scripts/
     ├── notebooks/
+    ├── _legacy/
     └── backend.lock.json
 
 Do not create top-level `scripts/` or `notebooks/`, or `analysis/config/`,
 `analysis/scripts/` or `analysis/notebooks/`. A project may contain multiple
-workflow directories, but each executable entry point has one owner.
+workflow directories, but each executable entry point has one owner. At
+milestone closeout, squash retired one-off historical scripts into
+`workflows/<workflow_id>/_legacy/` rather than keeping stacked round-based
+trees (`supplement_v2/`, `integration/`, `appendix/`, `reanalysis/`).
 
 The backend lock records a cloneable source and immutable revision. Backend
 source is materialized outside the project; it is not a second project
@@ -57,8 +61,12 @@ Notebook source stays under the workflow; generated outputs and execution
 records belong to the native run. Validate the notebook from a clean kernel
 and retain configuration, environment, execution order and provenance. A
 script conversion or second full CLI run is not a prerequisite for delivery.
-`analysis/notebook_output/<workflow_id>/` remains an optional scratch path for
-legacy compatibility, not a required second output tree or a deletion policy.
+`analysis/_scratch/` is the sanctioned disposable exploration zone for
+threshold trials, outlier checks, one-off sanity scripts, and figure previews;
+never cite it from final tables, figures, or checksum manifests, and clear it
+at closeout. `analysis/notebook_output/<workflow_id>/` remains an optional
+scratch path for legacy compatibility, not a required second output tree or a
+deletion policy.
 
 ## Curated results contract
 

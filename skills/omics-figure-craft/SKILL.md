@@ -91,6 +91,19 @@ Add `--require-label "..."` (repeatable) for key panel tags or numeric anchors,
 failures. Inspect the final rendered PDF/PNG visually at target print size;
 automated checks do not replace scientific or visual inspection.
 
+## Template-First & Workspace Hygiene
+
+- While this skill remains self-contained, when working inside a study with a
+  sibling `Omics-Delivery` or modality `*-Templates` repository, check existing
+  reusable R/Python plotting helpers (e.g., 4-quadrant pathway maps, Leading-Edge
+  cluster audits, multi-contrast dotmatrices, theme helpers) before writing
+  fresh plotting scripts from scratch.
+- Keep disposable figure drafts and layout trials in `analysis/_scratch/`, and
+  converge final figure scripts in one canonical script root rather than
+  stacking per-revision `fig_v2/` or `appendix/` script trees. At closeout,
+  pair `scripts/verify_figure_exports.py` with
+  `Omics-Delivery/python/audit_project_hygiene.py` when available.
+
 ## Standalone Scope and Boundaries
 
 - **Self-contained**: all instructions, blueprints, and the stdlib export

@@ -49,6 +49,13 @@ V2_LEGACY_SOURCE_ROOTS = (
     "analysis/scripts",
     "analysis/notebooks",
 )
+WORKFLOW_SCRIPT_SUFFIXES = {".r", ".py", ".sh"}
+WORKFLOW_LEGACY_DIRS = {"_legacy", "_archive"}
+PARALLEL_WORKFLOW_TREE_RE = re.compile(
+    r"^(supplement_v\d+|integration|appendix|reanalysis|v[2-9])$",
+    re.IGNORECASE,
+)
+DEFAULT_MAX_WORKFLOW_SCRIPTS = 6
 
 
 def formal_record_markers() -> set[str]:
@@ -234,6 +241,98 @@ def check_v2_layout(
                             "Run directory does not match <workflow_id>__<run_label>.",
                         )
                     )
+    return findings
+
+
+def check_closeout_hygiene(
+    root: Path, max_workflow_scripts: int = DEFAULT_MAX_WORKFLOW_SCRIPTS
+) -> list[dict[str, str]]:
+    """Warn on disposable scratch leftovers, failed dirs, stacked trees, and script sprawl."""
+    findings: list[dict[str, str]] = []
+
+    scratch_dir = root / "analysis" / "_scratch"
+    if scratch_dir.is_dir() and not scratch_dir.is_symlink() and has_material_files(scratch_dir):
+        findings.append(
+            issue(
+                "warning",
+                "lingering-scratch",
+                "analysis/_scratch",
+                "Disposable exploration files remain in analysis/_scratch/; clear before closeout or archive.",
+            )
+        )
+
+    analysis_root = root / "analysis"
+    if analysis_root.is_dir() and not analysis_root.is_symlink():
+        stack = [analysis_root]
+        while stack:
+            current = stack.pop()
+            try:
+                children = sorted(current.iterdir())
+            except OSError:
+                continue
+            for child in children:
+                if child.is_symlink() or not child.is_dir():
+                    continue
+                rel = child.relative_to(root).as_posix()
+                if child.name.casefold().startswith("failed_"):
+                    findings.append(
+                        issue(
+                            "warning",
+                            "failed-analysis-dir",
+                            rel,
+                            "Failed attempt directory remains under analysis/; remove or archive before closeout.",
+                        )
+                    )
+                    continue
+                if rel != "analysis/runs":
+                    stack.append(child)
+
+    workflows_root = root / "workflows"
+    if workflows_root.is_dir() and not workflows_root.is_symlink():
+        for wf in sorted(workflows_root.iterdir()):
+            if wf.is_symlink() or not wf.is_dir() or wf.name.startswith("."):
+                continue
+            active_scripts: list[str] = []
+            parallel_trees: set[str] = set()
+            for item in sorted(wf.rglob("*")):
+                if item.is_symlink() or not item.is_file():
+                    continue
+                rel_wf = item.relative_to(wf)
+                parent_parts_low = [part.casefold() for part in rel_wf.parts[:-1]]
+                if any(part in {"__pycache__", ".ipynb_checkpoints"} for part in parent_parts_low):
+                    continue
+                if any(part in WORKFLOW_LEGACY_DIRS for part in parent_parts_low):
+                    continue
+                if item.suffix.casefold() not in WORKFLOW_SCRIPT_SUFFIXES:
+                    continue
+                if item.name == "analysis_config_used.R":
+                    continue
+                for idx, part in enumerate(rel_wf.parts[:-1]):
+                    if PARALLEL_WORKFLOW_TREE_RE.match(part):
+                        tree_rel = (wf.relative_to(root) / Path(*rel_wf.parts[: idx + 1])).as_posix()
+                        parallel_trees.add(tree_rel)
+                if "config" not in parent_parts_low:
+                    active_scripts.append(rel_wf.as_posix())
+
+            for tree_rel in sorted(parallel_trees):
+                findings.append(
+                    issue(
+                        "warning",
+                        "parallel-workflow-script-tree",
+                        tree_rel,
+                        "Stacked round-based script tree found under workflows/; converge active entrypoints or move retired scripts to _legacy/.",
+                    )
+                )
+            if len(active_scripts) > max_workflow_scripts:
+                findings.append(
+                    issue(
+                        "warning",
+                        "workflow-script-sprawl",
+                        wf.relative_to(root).as_posix(),
+                        f"{len(active_scripts)} active scripts exceed default budget ({max_workflow_scripts}); reuse shared templates and move retired one-off scripts to _legacy/.",
+                    )
+                )
+
     return findings
 
 
@@ -554,11 +653,19 @@ def main() -> int:
         help="Require the mapped governance record for declared human, clinical, controlled-access or sensitive data.",
     )
     parser.add_argument("--stale-days", type=int, default=30)
+    parser.add_argument(
+        "--max-workflow-scripts",
+        type=int,
+        default=DEFAULT_MAX_WORKFLOW_SCRIPTS,
+        help="Active script budget per workflows/<id>/ directory before warning (excludes config/ and _legacy/).",
+    )
     parser.add_argument("--strict", action="store_true")
     parser.add_argument("--json", action="store_true")
     args = parser.parse_args()
     if args.stale_days < 0:
         parser.error("--stale-days must be non-negative")
+    if args.max_workflow_scripts < 0:
+        parser.error("--max-workflow-scripts must be non-negative")
 
     root = args.target.expanduser().resolve()
     if args.profile == 'auto':
@@ -662,6 +769,9 @@ def main() -> int:
 
         if layout is not None:
             structure_findings.extend(check_v2_layout(root, layout))
+        structure_findings.extend(
+            check_closeout_hygiene(root, args.max_workflow_scripts)
+        )
 
         agents = safe_regular_project_file(root, "AGENTS.md", structure_findings)
         if agents is not None:

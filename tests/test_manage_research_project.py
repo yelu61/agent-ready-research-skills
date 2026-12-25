@@ -472,6 +472,60 @@ class ManageResearchProjectTests(unittest.TestCase):
             )
             self.assertFalse(target.exists())
 
+    def test_audit_warns_on_scratch_failed_parallel_trees_and_script_sprawl(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "bloated-project"
+            run_script(SCAFFOLD, str(target), "--profile", "research", "--apply")
+            (target / "analysis" / "_scratch").mkdir(parents=True)
+            (target / "analysis" / "_scratch" / "trial.R").write_text("# tmp\n", encoding="utf-8")
+            (target / "analysis" / "readiness" / "failed_attempt").mkdir(parents=True)
+            (target / "analysis" / "readiness" / "failed_attempt" / "log.txt").write_text("err\n", encoding="utf-8")
+            wf = target / "workflows" / "bulk-rnaseq"
+            (wf / "scripts").mkdir(parents=True)
+            (wf / "supplement_v2").mkdir(parents=True)
+            for idx in range(7):
+                (wf / "scripts" / f"step_{idx}.R").write_text("# active\n", encoding="utf-8")
+            (wf / "supplement_v2" / "extra.py").write_text("print(1)\n", encoding="utf-8")
+
+            audited = run_script(AUDIT, str(target), "--json")
+            self.assertEqual(audited.returncode, 0, audited.stderr)
+            codes = {item["code"] for item in json.loads(audited.stdout)["findings"]}
+            for expected in (
+                "lingering-scratch",
+                "failed-analysis-dir",
+                "parallel-workflow-script-tree",
+                "workflow-script-sprawl",
+            ):
+                self.assertIn(expected, codes)
+
+            strict = run_script(AUDIT, str(target), "--strict", "--json")
+            self.assertNotEqual(strict.returncode, 0)
+
+    def test_audit_ignores_retired_scripts_in_legacy_folder(self) -> None:
+        with tempfile.TemporaryDirectory() as temporary:
+            target = Path(temporary) / "clean-closed-project"
+            run_script(SCAFFOLD, str(target), "--profile", "research", "--apply")
+            wf = target / "workflows" / "bulk-rnaseq"
+            (wf / "scripts").mkdir(parents=True)
+            (wf / "config").mkdir(parents=True)
+            (wf / "_legacy").mkdir(parents=True)
+            for idx in range(2):
+                (wf / "scripts" / f"live_{idx}.R").write_text("# live\n", encoding="utf-8")
+                (wf / "config" / f"cfg_{idx}.R").write_text("# cfg\n", encoding="utf-8")
+            for idx in range(12):
+                (wf / "_legacy" / f"retired_{idx}.R").write_text("# retired\n", encoding="utf-8")
+
+            audited = run_script(AUDIT, str(target), "--json")
+            self.assertEqual(audited.returncode, 0, audited.stderr)
+            codes = {item["code"] for item in json.loads(audited.stdout)["findings"]}
+            for unexpected in (
+                "lingering-scratch",
+                "failed-analysis-dir",
+                "parallel-workflow-script-tree",
+                "workflow-script-sprawl",
+            ):
+                self.assertNotIn(unexpected, codes)
+
 
 if __name__ == "__main__":
     unittest.main()

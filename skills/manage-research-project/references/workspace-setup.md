@@ -102,6 +102,10 @@ Safety rules:
   to be copied into a script or rerun solely for curation. The optional legacy
   `analysis/notebook_output/<workflow_id>/` path is for scratch work; inspect
   provenance before promoting outputs and never assume it is safe to delete.
+  Use `analysis/_scratch/` for disposable threshold trials, outlier checks, and
+  figure previews (cleared at closeout), and `workflows/<workflow_id>/_legacy/`
+  to archive retired historical scripts so `scripts/` stays lean (`<= 6` active
+  project-specific scripts).
 - Let the domain and user choose question or module folders within `results/`.
   A delivery may include complete reviewed modules plus a focused report.
   Register intentional delivery copies and their source files; make shared
