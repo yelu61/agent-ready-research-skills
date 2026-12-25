@@ -162,3 +162,28 @@ Before delivering any research bundle externally (regardless of L1/L2/L3 weight)
   When a sibling `Omics-Delivery` checkout is available, invoke its
   `python/audit_delivery_bundle.py --verify-sha256` and
   `python/render_visual_qa.py` helpers.
+
+## Three-zone lifecycle & milestone closeout
+
+To keep multi-round omics studies lean and prevent script/run sprawl before
+sealing final checksums:
+
+1. **Disposable exploration (`analysis/_scratch/`)**: threshold trials, outlier
+   checks, one-off verification scripts, and figure previews stay here; never
+   cite them from final tables/figures or checksum manifests.
+2. **Canonical workspace (`workflows/<modality>/{config,scripts}/` +
+   `analysis/runs/<canonical>/`)**: prefer `*-Templates` and `Omics-Delivery`
+   before writing new project scripts; keep active project-specific scripts
+   `<= 6` and update role-based entrypoints in place rather than stacking
+   `supplement_v2/`, `integration/`, `appendix/`, or `reanalysis/` trees.
+   Document justified template bypasses (`template_bypass_reason` or
+   `pre-template legacy`) in `README.md` or `spec*.json`.
+3. **Closeout before final `SHA256SUMS`**:
+   - Delete `analysis/_scratch/`, `analysis/**/failed_*`, and `.DS_Store` /
+     `._*` / `~$*` junk.
+   - Prune superseded intermediate runs and heavy regenerable binaries
+     (`workflow_state.rds`, `*_fit.rds`, raw per-job ORA/GSEA shards) after
+     verifying consolidated tables, figures, and reports.
+   - Move retired one-off historical scripts into `workflows/<modality>/_legacy/`.
+   - Run `python3 <Omics-Delivery>/python/audit_project_hygiene.py <project_root>`
+     when available before freezing final `SHA256SUMS.txt`.

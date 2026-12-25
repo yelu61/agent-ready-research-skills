@@ -327,6 +327,28 @@ Preserve existing pipeline/layout decisions unless the request changes them.
   (non-empty, plausible size). Grid-composite plots (UpSet, multi-panel GSEA)
   can silently produce blank PDFs from non-interactive `Rscript`.
 
+## Template-first, three-zone isolation & closeout
+
+- Check `RNAseq-Templates` (`RNAseq_lib/` and topic runners) and a sibling
+  `Omics-Delivery` checkout before authoring any new project script. Do not
+  reinvent core DESeq2/limma/ORA/GSEA loops, Leading-Edge clustering,
+  4-quadrant pathway plots, PDF-to-PNG QA loops, or Clean-ZIP/`SHA256SUMS`
+  builders inside a study directory.
+- **Three-zone layout**: isolate disposable explorations, threshold trials, and
+  preview scripts under `analysis/_scratch/`; keep canonical authored code in
+  one `workflows/bulk-rnaseq/{config,scripts}/` root (target `<= 6` active
+  project-specific scripts) and update role-based entrypoints in place instead
+  of stacking `supplement_v2/`, `integration/`, or `appendix/` trees. When a
+  design gap requires bypassing the template (e.g., fractional-count factorial
+  `limma-voom`), record `template_bypass_reason` in `README.md` or `spec*.json`.
+- **Closeout before sealing `SHA256SUMS`**: clear `analysis/_scratch/`,
+  `analysis/**/failed_*`, and OS junk (`.DS_Store`); prune superseded
+  intermediate runs and regenerable heavy R binaries (`workflow_state.rds`,
+  `*_fit.rds`, raw per-job ORA/GSEA shards) once consolidated tables and reports
+  are verified; squash retired one-off analysis scripts into
+  `workflows/bulk-rnaseq/_legacy/`; and run
+  `Omics-Delivery/python/audit_project_hygiene.py <project_root>` when available.
+
 ## Scope boundaries
 
 - The downstream engines accept expression matrices or prepared cohort data.

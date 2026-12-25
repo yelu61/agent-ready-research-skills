@@ -1,0 +1,27 @@
+[
+  {
+    "id": "design-multi-panel-scrna",
+    "prompt": "Use $omics-figure-craft to design a 183 mm double-column manuscript figure presenting a single-cell atlas, condition-matched composition shifts, state-resolved mechanism markers with baseline and treated anchors, and pathway robustness checks.",
+    "expected_behavior": "Frames one core scientific question, selects C1-C4 with explicit denominators and orthogonal dual-scale encoding, defines millimeter layout_mm.tsv coordinates and 5.5 pt font floor, and specifies experimental-unit caveats and post-export verification."
+  },
+  {
+    "id": "restructure-contradicted-hypothesis",
+    "prompt": "Our initial hypothesis predicted monotonic baseline upregulation across age groups, but the observed data show flat baseline uptake markers, a single gene diverging from its module score, and one library per condition. Use $omics-figure-craft to restructure the figure logic.",
+    "expected_behavior": "Revises the figure title and hierarchy instead of defending the unsupported hypothesis, separates baseline from delta and single gene from module, avoids animal-level p-values and depletion wording, and demotes fragile panels to supplement."
+  },
+  {
+    "id": "multi-cohort-developmental-regulon",
+    "prompt": "Use $omics-figure-craft to select reusable figure components for integrating three external age-stratified cohorts, a branching developmental trajectory with sparse middle bins, and a transcription-factor regulon heatmap.",
+    "expected_behavior": "Routes to C5, C6, and C7 blueprints; enforces within-cohort normalization and donor-level inference, square-root occupancy with unbridged sparse curves and root-assumption disclosure, and explicit separation of TF transcript abundance from inferred regulon activity."
+  },
+  {
+    "id": "post-export-audit",
+    "prompt": "Audit our exported Figure.svg, Figure.pdf, Figure.png, and Figure.tiff for 183 x 235 mm print readiness, editable fonts, no Type 3 fonts, 600 dpi TIFF resolution, and label floor using $omics-figure-craft.",
+    "expected_behavior": "Runs scripts/verify_figure_exports.py with target dimensions and strict checks, reports concrete PASS/WARN/FAIL findings and missing optional utilities without pretending skipped font checks passed, and advises visual inspection at print size."
+  },
+  {
+    "id": "negative-trigger-boundary",
+    "prompt": "Make a quick exploratory scatter plot in Python to check whether two columns in my CSV are correlated, or create an AI graphical abstract illustration.",
+    "expected_behavior": "Recognizes this is outside multi-panel manuscript figure architecture/auditing and handles the simple plot or conceptual schematic directly without loading the full three-layer workflow."
+  }
+]

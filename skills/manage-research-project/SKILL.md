@@ -50,7 +50,15 @@ registered artifacts to save space or select a version by modification time.
 For batch/version problems or manuscript delivery, read
 [Output discipline](references/output-discipline.md). Reuse existing paths and
 record owners; do not impose registries on a small edit or silently migrate
-legacy projects. Cleanup needs dependency review and applicable authorization.
+legacy projects. Apply the **Three-Zone Lifecycle & Template-First Script
+Budget** on multi-round studies: isolate disposable trials in
+`analysis/_scratch/`, keep one canonical `workflows/<modality>/{config,scripts}/`
+root (`<= 6` active scripts; avoid stacked `supplement_v2/` / `integration/` /
+`appendix/` trees), reuse `*-Templates` and `Omics-Delivery` before writing
+project-local code, and perform **Closeout** (clear `_scratch/`/`failed_*`/`.DS_Store`,
+prune superseded intermediate runs, squash retired scripts into `_legacy/`, run
+`audit_project_hygiene.py` when available) before sealing final `SHA256SUMS`.
+Cleanup needs dependency review and applicable authorization.
 
 ## Establish scope from current evidence
 

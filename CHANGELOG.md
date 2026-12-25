@@ -7,6 +7,14 @@ skill-scoped semantic-version tags.
 
 ### Added
 
+- Add `omics-figure-craft` as a standalone skill distilling three layers for multi-panel biomedical, single-cell, and multi-omics manuscript figures: universal visual and millimeter-exact export standards, seven reusable component blueprints (C1–C7 covering atlas/markers, paired composition dumbbells, dual-scale mechanism/anchor matrices, pathway concordance grids, multi-cohort evidence alignment, developmental branching trajectories, and regulon heatmaps), and evidence-calibrated narrative and audit guardrails, bundled with a stdlib-only `scripts/verify_figure_exports.py` post-export verifier and unit tests.
+- Enforce Template-First backend routing, Three-Zone physical isolation (`analysis/_scratch/` → canonical `workflows/<modality>/{config,scripts}/` with `<= 6` active scripts → Closeout squash to `_legacy/`), and `Omics-Delivery/python/audit_project_hygiene.py` checks across `proteomics-analysis`, `bulk-rnaseq-analysis`, `cross-omics-analysis`, `scrna-analysis-core`, and `manage-research-project` (plus `manuscript-figures-and-delivery.md` and `output-discipline.md`).
+- Support an explicit local TCGA Toolkit v2 runtime lock and an extra source
+  comparison for native tasks with separately managed cohort data. Git locks
+  retain their clean-checkout requirement.
+- Ignore only regular Finder `.DS_Store` files when verifying local v2
+  releases. Reject links, non-regular entries and other unexpected files.
+
 - Align `bulk-rnaseq-analysis`, `proteomics-analysis`, `cross-omics-analysis`, `omics-resource-monitor`, and `manage-research-project` with the two-dimensional `S1–S4 × L1–L3` omics governance model, Gate 1–3 quality/Clean-ZIP checks, dual-mode Leading-Edge clustering, 4-quadrant/5-class pathway panoramas, Option B/C transparent dual-track manuscript figures, and optional `Omics-Resources` / `Omics-Delivery` integration contracts.
 - Add `skills/bulk-rnaseq-analysis/references/manuscript-figures-and-delivery.md`.
 - Add optional `scRNA-Templates` (`scrna-backend/v1`, `scrna-pseudobulk-handoff/v1`) and `Omics-Delivery` Gate 1–3 bridge guidance to `scrna-analysis-core`.

@@ -64,3 +64,16 @@ perform the same checks manually:
   (`.DS_Store`, `__MACOSX`, `*.validation.json`, checkpoints), 0 machine-local
   path leaks, permissions `>= 0644`, closed-loop `SHA256SUMS.txt`, and valid
   ZIP CRC.
+
+### Closeout checklist before sealing project `SHA256SUMS`
+
+1. Delete `analysis/_scratch/`, any `analysis/**/failed_*` directories, and OS
+   junk (`.DS_Store`, `._*`, `~$*`).
+2. Prune superseded intermediate runs and heavy regenerable R binaries
+   (`workflow_state.rds`, `*_fit.rds`, raw per-job ORA/GSEA shards) after
+   confirming final tables, figures, and reports stand independently.
+3. Move retired one-off historical scripts to `workflows/bulk-rnaseq/_legacy/`,
+   keeping `scripts/` focused on live redraw, rebuild, and verification
+   entrypoints (`<= 6` active project scripts recommended).
+4. Run `python3 <Omics-Delivery>/python/audit_project_hygiene.py <project_root>`
+   (when available) before writing final `SHA256SUMS.txt`.

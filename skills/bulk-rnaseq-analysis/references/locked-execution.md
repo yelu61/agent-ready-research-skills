@@ -31,12 +31,17 @@ project layout version and the data handoff schema.
 - `create` creates a v1 lock from a clean cloneable checkout with an exact
   commit. Use the checkout for execution. Git materialization uses the recorded
   origin and commit, with normal network permissions.
-- `freeze` explicitly builds a v2 local release. Supported profiles are
-  RNAseq-Templates General and the paired-end Upstream-Pipelines runner.
+- `freeze` explicitly builds a v2 local release. Profiles cover RNAseq-Templates
+  General, the paired-end Upstream-Pipelines runner and the
+  [TCGA Toolkit runtime](tcga-toolkit.md#local-tcga-runtime-lock).
   Only profile files are copied. Inspect `files` before use, including any
   uncommitted source selected for the release. The lock contains a
-  `sha256:` revision, content URN and SHA-256 for each file. Extra, missing,
-  changed and linked files fail verification. The working checkout can evolve.
+  `sha256:` revision, content URN and SHA-256 for each file. Missing, changed,
+  linked or additional files fail verification. Finder can add a regular
+  file named exactly `.DS_Store` at any depth. It is ignored without editing
+  the release or its lock. Links, special files and directories with that
+  name fail, as do other additional files such as `._script.R` and `.Rprofile`.
+  The working checkout can evolve.
   Preserve the exact external release directory with the lock. On a new
   machine restore it to `CACHE/<backend>/<digest>` and use `materialize`
   with that cache. A URN cannot retrieve lost bytes. There is no fallback

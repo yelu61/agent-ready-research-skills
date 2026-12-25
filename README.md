@@ -21,6 +21,7 @@ client-specific installations.
 | [`critical-paper-reading`](skills/critical-paper-reading/) | Map scientific claims to evidence, calibrate causal strength, audit validity, and design actionable follow-up work | Core |
 | [`scientific-reasoning`](skills/scientific-reasoning/) | Frame biomedical questions, estimands, alternative explanations, falsification and validation plans | Core |
 | [`scrna-analysis-core`](skills/scrna-analysis-core/) | Review single-cell workflows and inspect AnnData, count representations and sample-level design | Core |
+| [`omics-figure-craft`](skills/omics-figure-craft/) | Design, restructure, and audit multi-panel biomedical and omics figures across visual/export standards, reusable component blueprints (C1–C7), and evidence-calibrated review | Core |
 | [`agent-workspace-profile`](skills/agent-workspace-profile/) | Keep one global personal profile, tool routing contract and project index so many AI tools read the same files instead of duplicating them per project | Experimental |
 
 Each directory under `skills/` is independently installable. Runtime
@@ -99,6 +100,9 @@ for this treatment-response hypothesis, then propose a falsification plan.
 
 Use $scrna-analysis-core to inspect this AnnData object and determine whether
 the requested donor-level contrast is estimable before choosing an analysis.
+
+Use $omics-figure-craft to design or audit this 183 mm multi-panel figure across
+visual/export standards, reusable omics components, and evidence boundaries.
 ```
 
 Codex detects skill changes automatically. If a new or updated skill does not
@@ -123,6 +127,7 @@ Both packages can still run independently.
 | Critically assess one scientific paper beyond summarization | `critical-paper-reading` | “Build a claim–evidence map and distinguish association from causal support.” |
 | Develop or audit a research question and its evidence requirements | `scientific-reasoning` | “Separate local mechanism, population prediction and treatment-selection claims.” |
 | Plan or review a single-cell RNA-seq workflow and inspect its data contract | `scrna-analysis-core` | “Check counts, biological replication, batch confounding and this contrast.” |
+| Design, restructure, or audit multi-panel biomedical and omics figures | `omics-figure-craft` | “Select reusable components, align wording with evidence strength, and verify exported PDF/SVG/TIFF.” |
 
 Skills may be combined sequentially. For example, use
 `manage-research-project` to establish the workspace,

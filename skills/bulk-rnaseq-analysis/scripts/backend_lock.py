@@ -42,7 +42,12 @@ class BackendLockError(RuntimeError):
 # Local runtime releases are identified by their bytes, never by a Git HEAD.
 SNAPSHOT_SCHEMA = "research-backend-lock/v2"
 UP = "bulk-rnaseq/hisat2-featurecounts/scripts/"
+TCGA = "tcga_toolkit/"
 PROFILES = {
+    "tcga-toolkit": tuple(TCGA + pattern for pattern in (
+        "VERSION", "scripts/*.R", "adapters/python/*.py", "specs/*.md", "references/*.md",
+        "templates/*.json", "templates/*.txt", "templates/*.tsv",
+    )),
     "rnaseq-templates": ("RNAseq_lib/*.R", "RNAseq_lib/resources/*", "templates/General/*.R",
                          "reports/*.Rmd", "reports/*.qmd", "tools/locked_general.R",
                          "tools/bulk_handoff.py", "tools/export_results.R", "environment/renv.lock"),
@@ -51,6 +56,13 @@ PROFILES = {
                            "environment-xengsort.yml"),
 }
 REQUIRED = {
+    "tcga-toolkit": tuple(TCGA + name for name in (
+        "VERSION", "references/task_index.md", "specs/README.md", "adapters/python/survival.py",
+        "scripts/run_task.R", "scripts/common.R", "scripts/registry.R", "scripts/cohort.R",
+        "scripts/inputs.R", "scripts/risk_core.R", "scripts/survival_core.R",
+        "scripts/run_provenance.R", "scripts/task_audit_data.R", "scripts/validate_config.R",
+        "scripts/list_tasks.R",
+    )),
     "rnaseq-templates": ("RNAseq_lib/general_workflow.R", "RNAseq_lib/design_utils.R",
                          "templates/General/config.R", "templates/General/pipeline.R",
                          "templates/General/run_analysis.R","tools/bulk_handoff.py",
@@ -90,6 +102,12 @@ def verify_snapshot(lock, root):
     for path in root.rglob("*"):
         if path.is_symlink() or not (path.is_file() or path.is_dir()):
             raise BackendLockError("Release contains a link or special file")
+        # Finder may add this regular metadata file at any depth. Never skip links,
+        # directories, executable dotfiles or other names sharing the prefix.
+        if path.name == ".DS_Store":
+            if not path.is_file():
+                raise BackendLockError("Unexpected metadata directory in release")
+            continue
         if path.is_file():
             actual[path.relative_to(root).as_posix()] = digest_file(path)
     if actual != lock["files"]:
@@ -97,11 +115,8 @@ def verify_snapshot(lock, root):
     return {"status":"verified","backend":lock["backend"],"revision":lock["revision"],"root":str(root.resolve())}
 
 
-def freeze(backend, root, cache):
-    """Publish an allowlisted runtime in an external content-addressed directory."""
-    root, cache = root.resolve(strict=True), cache.resolve()
-    if cache.is_relative_to(root) or backend not in PROFILES:
-        raise BackendLockError("Select a supported backend and an external cache")
+def source_lock(backend, root):
+    """Identify selected source files without copying working data or creating a lockfile."""
     files = {}
     for pattern in PROFILES[backend]:
         for file in root.glob(pattern):
@@ -110,7 +125,15 @@ def freeze(backend, root, cache):
             if file.resolve() != file or not file.is_file():
                 raise BackendLockError("Source must be a regular file without linked components")
             files[file.relative_to(root).as_posix()] = digest_file(file)
-    lock = snapshot_lock(backend,files)
+    return snapshot_lock(backend, files)
+
+
+def freeze(backend, root, cache):
+    """Publish an allowlisted runtime in an external content-addressed directory."""
+    root, cache = root.resolve(strict=True), cache.resolve()
+    if cache.is_relative_to(root) or backend not in PROFILES:
+        raise BackendLockError("Select a supported backend and an external cache")
+    lock = source_lock(backend, root)
     destination = cache / backend / lock["revision"].split(":")[1]
     if destination.parent.is_symlink():
         raise BackendLockError("Linked release parent is not allowed")
@@ -118,7 +141,7 @@ def freeze(backend, root, cache):
     if not destination.exists():
         with tempfile.TemporaryDirectory(dir=destination.parent) as tmp:
             stage = Path(tmp) / "runtime"
-            for name in files:
+            for name in lock["files"]:
                 target = stage / name
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(root / name,target)
@@ -388,6 +411,8 @@ def parser() -> argparse.ArgumentParser:
     verify = commands.add_parser("verify", help="Verify a checkout against a lock")
     verify.add_argument("--lock", type=Path, required=True)
     verify.add_argument("--root", type=Path, required=True)
+    verify.add_argument("--tcga-source", type=Path,
+                        help="Also match TCGA runtime members in a separate data-bearing source tree")
     verify.add_argument("--json", action="store_true")
 
     materialize = commands.add_parser(
@@ -416,7 +441,15 @@ def main() -> int:
             return 0
         lock = read_lock(args.lock)
         if args.command == "verify":
-            emit(verify_checkout(lock, args.root), args.json)
+            report = verify_checkout(lock, args.root)
+            if args.tcga_source is not None:
+                if lock["backend"] != "tcga-toolkit" or lock["schema_version"] != SNAPSHOT_SCHEMA:
+                    raise BackendLockError("--tcga-source requires a local TCGA runtime lock")
+                source = args.tcga_source.expanduser().resolve(strict=True)
+                if source_lock("tcga-toolkit", source) != lock:
+                    raise BackendLockError("TCGA source runtime differs from the locked release")
+                report["tcga_source"] = "matched"
+            emit(report, args.json)
             return 0
         cache_root = ensure_external_cache(
             args.lock, args.cache_root or default_cache_root()

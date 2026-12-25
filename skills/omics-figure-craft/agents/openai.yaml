@@ -1,0 +1,8 @@
+interface:
+  display_name: Omics Figure Craft
+  short_description: Multi-panel omics figure standards, components, and QA
+  default_prompt: Use $omics-figure-craft to design, restructure, or audit this
+    multi-panel biomedical figure across visual standards, reusable components,
+    and evidence-calibrated scientific review.
+policy:
+  allow_implicit_invocation: true

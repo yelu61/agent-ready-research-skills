@@ -13,6 +13,25 @@ Review the scientific question, sample sheet and quantification columns before c
 - For raw spectra, peptide-level summaries, TMT bridge-channel designs, PTM localization models, AP-MS bait controls or longitudinal mixed effects, explain which upstream or specialist model is required. Never convert intensities to RNA counts.
 - Read [General inputs](references/general.md) for supported formats, minimal configuration and safe commands. Read [runtime and sources](references/runtime-and-sources.md) when inspecting the installation, dependencies or version evidence. This package can audit a plan without the external backend.
 
+## Template-first & hard backend entry
+
+For any protein-group or continuous abundance matrix, default to the external `Proteomics-Templates` backend via `scripts/proteomics.py`:
+
+```sh
+python3 scripts/proteomics.py discover
+python3 scripts/proteomics.py check workflows/proteomics/config.json
+python3 scripts/proteomics.py run workflows/proteomics/config.json analysis/runs/proteomics__<label>
+python3 scripts/proteomics.py audit analysis/runs/proteomics__<label>
+```
+
+Record the locked backend revision/hashes in `workflows/proteomics/backend.lock.json` (or `backend.tsv` emitted by the run). Do not reimplement core `limma` differential testing, `fgsea`/ORA loops, HTML diagnostic reports, PDF-to-PNG visual QA, or Clean-ZIP/`SHA256SUMS` builders from scratch when `Proteomics-Templates` and `Omics-Delivery` cover the task. When a genuine gap requires custom code (e.g., peptide-level cleavage audit or tissue-origin contamination check), implement it as a thin extension under `workflows/proteomics/scripts/` and record the reason (`template_bypass_reason`) in `README.md` or config.
+
+## Three-zone isolation & closeout discipline
+
+- **`analysis/_scratch/`**: keep disposable threshold trials, outlier checks, and preview scripts isolated here; delete freely at closeout.
+- **Single canonical root (`workflows/proteomics/{config,scripts}/`)**: update role-based entrypoints in place instead of stacking round-by-round trees (`supplement_v2/`, `integration/`, `appendix/`, `reanalysis/`). Target `<= 6` active project-specific scripts.
+- **Closeout before sealing `SHA256SUMS`**: remove `_scratch/`, `failed_*`, and `.DS_Store`; prune superseded intermediate runs once consolidated tables are verified; move retired one-off scripts into `workflows/proteomics/_legacy/`; run `Omics-Delivery/python/audit_project_hygiene.py <project_root>` when available before final checksum sealing.
+
 ## Decide before fitting
 
 1. Identify species, quantification software, protein-group key, linear versus log2 scale, non-detection codes and vendor normalization. Keep stable accessions and full protein groups. Use explicit sample columns and a separate gene-symbol field. Do not substitute relative values, ratios or vendor p-values for intensities.

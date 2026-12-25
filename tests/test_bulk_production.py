@@ -56,6 +56,36 @@ class Production(unittest.TestCase):
         with self.assertRaises(locks.BackendLockError):
             locks.verify_checkout(doc,release)
 
+    def test_finder_metadata_is_inert_but_other_untracked_files_are_not(self):
+        cache = self.root / "cache"
+        doc, release = locks.freeze("rnaseq-templates", self.backend, cache)
+        for folder in (release, release / "templates/General"):
+            (folder / ".DS_Store").write_bytes(b"finder metadata")
+        self.assertEqual(locks.verify_checkout(doc, release)["status"], "verified")
+        self.assertEqual(locks.materialize_lock(doc, cache)["status"], "reused")
+        self.assertEqual(locks.freeze("rnaseq-templates", self.backend, cache), (doc, release))
+        self.assertEqual((release / ".DS_Store").read_bytes(), b"finder metadata")
+        for name in (".DS_Store.bak", "._script.R", ".Rprofile", "extra.R"):
+            extra = release / name
+            extra.write_text("unexpected")
+            with self.assertRaises(locks.BackendLockError):
+                locks.verify_checkout(doc, release)
+            extra.unlink()
+        (release / "tools/bulk_handoff.py").unlink()
+        with self.assertRaises(locks.BackendLockError):
+            locks.verify_checkout(doc, release)
+
+    def test_finder_exception_does_not_follow_links_or_directories(self):
+        doc, release = locks.freeze("rnaseq-templates", self.backend, self.root / "cache")
+        unexpected = release / ".DS_Store"
+        unexpected.symlink_to(self.backend / "private.tsv")
+        with self.assertRaises(locks.BackendLockError):
+            locks.verify_checkout(doc, release)
+        unexpected.unlink()
+        unexpected.mkdir()
+        with self.assertRaises(locks.BackendLockError):
+            locks.verify_checkout(doc, release)
+
     def test_release_rejects_links_and_nested_cache(self):
         with self.assertRaises(locks.BackendLockError):
             locks.freeze("rnaseq-templates",self.backend,self.backend/"cache")

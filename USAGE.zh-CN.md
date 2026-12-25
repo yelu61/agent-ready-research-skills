@@ -18,6 +18,7 @@
 | 批判性评价一篇论文 | [critical-paper-reading](skills/critical-paper-reading/SKILL.md) | 主张—证据映射、局限与后续验证建议 |
 | 研究设计、机制推断、替代解释与结论边界 | [scientific-reasoning](skills/scientific-reasoning/SKILL.md) | 明确问题、证据需求、可区分解释和验证计划 |
 | 单细胞流程、整合、注释或患者级推断 | [scrna-analysis-core](skills/scrna-analysis-core/SKILL.md) | 对应流程决策、数据/设计检查和解释边界 |
+| 多面板生物医学/组学论文图架构、组件选型、假说重构与导出后审查 | [omics-figure-craft](skills/omics-figure-craft/SKILL.md) | 通用视觉与毫米组版规范、7 类可复用组件蓝图（C1–C7）、证据分级与 PDF/SVG/PNG/TIFF 核验 |
 
 普通函数解释、单行语法修复、图例配色、文件重命名和摘要概括，直接提出原任务即可。
 仅出现 AnnData、UMAP、论文或科研项目名称，不要求加载整套科研工作流。

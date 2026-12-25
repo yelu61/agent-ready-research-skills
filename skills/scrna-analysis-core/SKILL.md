@@ -196,7 +196,12 @@ infer clinical benefit from a discovery cohort without appropriate validation.
 When a sibling `scRNA-Templates` backend (`scrna-backend/v1`) is available, it
 provides a uniform `discover / check / run / audit` shell over `scLucid` and
 `Scanpy`, enforces raw integer counts, and emits `scrna-pseudobulk-handoff/v1`
-for downstream `bulk-rnaseq-analysis` or `cross-omics-analysis`. Pair external
-deliverables with Gate 1–3 visual/Clean-ZIP checks when `Omics-Delivery` is
+for downstream `bulk-rnaseq-analysis` or `cross-omics-analysis`. Prefer
+`scRNA-Templates`, `scLucid`, and `Omics-Delivery` over project-local rewrites
+of pseudobulk aggregation, clustering plots, PDF-to-PNG visual QA, or Clean-ZIP
+verification. Isolate disposable exploration under `analysis/_scratch/`, keep
+active project scripts lean (`<= 6` under one `workflows/scrna/` root), and
+before final packaging squash retired one-off scripts to `_legacy/` and run
+`audit_project_hygiene.py` plus Gate 1–3 checks when `Omics-Delivery` is
 present; neither repo is required for core reviews. See
 [Runtime and audit limits](references/runtime-and-audit-limits.md).

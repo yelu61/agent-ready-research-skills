@@ -37,6 +37,39 @@ limitations; a unified registry does not establish numerical equivalence.
 Use `Rscript tcga_toolkit/scripts/list_tasks.R --json` as the
 machine-readable source of the current task list.
 
+## Local TCGA runtime lock
+
+For a reviewed local toolkit such as 0.5.0, explicitly freeze the runtime in
+a private cache outside the project. From the skill root use Python 3.11+
+and set `TCGA_ROOT` to the data-bearing checkout, `CACHE` to a durable external
+directory, and `LOCK` to a new lock file in the project workflow directory.
+
+```bash
+python3.11 scripts/backend_lock.py freeze --backend tcga-toolkit \
+  --root "$TCGA_ROOT" --cache-root "$CACHE" --output "$LOCK" --json
+python3.11 scripts/backend_lock.py materialize --lock "$LOCK" --cache-root "$CACHE" --json
+# Set RELEASE to the returned root. Check both trees before and after a native run.
+python3.11 scripts/backend_lock.py verify --lock "$LOCK" --root "$RELEASE" \
+  --tcga-source "$TCGA_ROOT" --json
+```
+
+The v2 identity covers VERSION, R scripts, Python adapters, Markdown specs and
+references, and JSON/TXT/TSV templates under tcga_toolkit. Inspect the member
+list for project-specific templates and keep it private. Preserve the exact
+cache directory and lock together. A Git v1 lock still requires a clean,
+cloneable checkout. No fallback occurs when that check fails.
+
+The frozen tree contains no cohorts, cached objects or previous runs.
+Pass the release as the backend root for capability review and preflight.
+For native tasks that locate data next to tcga_toolkit, use the matched source
+tree or a separate working copy with the same runtime and available data.
+The extra `--tcga-source` check compares the complete selected runtime file
+set against the verified release. It does not attest to Git status, the data
+or installed packages. Record the v2 digest and both checks alongside native
+provenance. Use a fresh external `--output-root` and keep the release unchanged.
+Stop on drift. Re-freeze and review changed code under a new lock. Bind only
+the task capabilities that have supporting revision-specific evidence.
+
 ## Standard workflow
 
 1. Inspect the project and dependencies:
